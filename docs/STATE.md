@@ -22,6 +22,10 @@
 ## Milestone commits
 - M1: see `git log --grep 'MILESTONE M1'`
 
+## Render notes
+- Camera follows the player, ~15 tiles across the shorter screen edge (phone-tested by Ben: swipe works). HUD is a full-width
+  light bar with one text line below. Canvas uses 100dvh. Ben saw the first build on a phone and said scale/UI looked off; this is the fix (unverified on-device).
+
 ## Known issues / notes
 - Visuals have never been seen by a human or screenshot-tested; Ben will look at the Pages build occasionally.
 - Pages must be enabled by Ben once: repo Settings > Pages > Deploy from branch `main` / root.

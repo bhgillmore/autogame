@@ -17,11 +17,21 @@ function draw() {
   const W = canvas.width, H = canvas.height;
   ctx.fillStyle = '#07060a';
   ctx.fillRect(0, 0, W, H);
-  const hud = Math.floor(H * 0.07);
-  const ts = Math.floor(Math.min(W / f.w, (H - hud) / f.h));
-  const ox = Math.floor((W - ts * f.w) / 2), oy = hud + Math.floor((H - hud - ts * f.h) / 2);
+  const hud = Math.floor(Math.min(H * 0.1, W * 0.16));
+  const mapH = H - hud;
+  // Zoomed camera: ~15 tiles across the shorter screen edge, following the player.
+  const ts = Math.max(8, Math.floor(Math.min(W, mapH) / 15));
+  const viewCols = Math.floor(W / ts), viewRows = Math.floor(mapH / ts);
   const pl = g.player;
-  for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const cx0 = viewCols >= f.w ? 0 : clamp(pl.x - (viewCols >> 1), 0, f.w - viewCols);
+  const cy0 = viewRows >= f.h ? 0 : clamp(pl.y - (viewRows >> 1), 0, f.h - viewRows);
+  const shownCols = Math.min(viewCols, f.w), shownRows = Math.min(viewRows, f.h);
+  const ox = Math.floor((W - shownCols * ts) / 2) - cx0 * ts;
+  const oy = hud + Math.floor((mapH - shownRows * ts) / 2) - cy0 * ts;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, hud, W, mapH); ctx.clip();
+  for (let y = cy0; y < Math.min(f.h, cy0 + shownRows + 1); y++) for (let x = cx0; x < Math.min(f.w, cx0 + shownCols + 1); x++) {
     const i = y * f.w + x;
     if (!g.seen[i]) continue;
     const lit = g.visible[i];
@@ -45,14 +55,18 @@ function draw() {
   ctx.beginPath();
   ctx.arc(ox + (pl.x + 0.5) * ts, oy + (pl.y + 0.5) * ts, ts * 0.32, 0, 7);
   ctx.fill();
-  // HUD
-  const bw = W * 0.5, bh = hud * 0.35, bx = W * 0.04, by = hud * 0.3;
+  ctx.restore();
+  // HUD: full-width light bar on top, one line of text beneath, sized to fit.
+  const bx = W * 0.04, bw = W * 0.92, bh = hud * 0.26, by = hud * 0.14;
   ctx.fillStyle = '#2a2433'; ctx.fillRect(bx, by, bw, bh);
   ctx.fillStyle = '#ffb347'; ctx.fillRect(bx, by, bw * g.light / MAX_LIGHT, bh);
+  const line = `Light ${g.light}  Depth ${g.depth}  Score ${g.score}`;
+  let fs = Math.floor(hud * 0.3);
+  ctx.font = `${fs}px monospace`;
+  while (ctx.measureText(line).width > bw && fs > 8) { fs--; ctx.font = `${fs}px monospace`; }
   ctx.fillStyle = '#e8dfc8';
-  ctx.font = `${Math.floor(hud * 0.45)}px monospace`;
-  ctx.textBaseline = 'middle';
-  ctx.fillText(`Depth ${g.depth}   Score ${g.score}`, bx + bw + W * 0.03, hud * 0.47);
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  ctx.fillText(line, bx, hud * 0.68);
   if (g.over) {
     ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#ffb347'; ctx.textAlign = 'center';
