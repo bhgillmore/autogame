@@ -10,8 +10,10 @@ sessions. The repo is your memory. Follow this file exactly.
 4. Run `npm test` (node --test). Never commit with failing tests.
 5. Update `docs/STATE.md` (what changed, what is next, known bugs, rough cost of the run).
    Log any non-obvious choice in `docs/DECISIONS.md`.
-6. Commit to `main` with a clear message, tag finished milestones (`m1`, `m2`, ...), then
-   `git push origin main --tags`.
+6. Commit to `main` with a clear message. Finished milestones get a commit subject starting
+   `MILESTONE Mn:` and their SHA recorded in `docs/STATE.md`. Then `git push origin main`.
+   (Do NOT push git tags: the session's git proxy rejects them with HTTP 403. If a push fails
+   with 403 on main, retry once with `git -c push.negotiate=true push origin main`, then stop.)
 7. If you are out of budget or blocked, still write STATE.md and push whatever is green. Stop.
 
 ## Hard rules

@@ -17,7 +17,10 @@
    (store rng state in game object so replay is deterministic).
 3. Player attack: moving into a monster kills it (costs 2 extra light).
 4. Render monsters only when visible. Tests: spawn determinism, Drip freezes when visible, Moth steal.
-5. Update STATE.md, tag `m2`.
+5. Update STATE.md, commit subject `MILESTONE M2: ...`.
+
+## Milestone commits
+- M1: see `git log --grep 'MILESTONE M1'`
 
 ## Known issues / notes
 - Visuals have never been seen by a human or screenshot-tested; Ben will look at the Pages build occasionally.
