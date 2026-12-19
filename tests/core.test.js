@@ -118,3 +118,52 @@ test('Moth steals light on contact; moving into a monster kills it for 2 extra l
   const l2 = h.light; act(h, { type: 'move', dx: d[0], dy: d[1] });
   assert.equal(h.monsters.length, 0); assert.deepEqual(h.player, q); assert.equal(h.light, l2 - 3);
 });
+
+import { FLARE_COST, LUNGE_COST } from '../src/core/game.js';
+import { playBot } from '../tools/bot.js';
+
+function openCorridorGame() {
+  const g = newGame(3);
+  const f = g.floor;
+  // find a spot with 3 walkable tiles to the east
+  for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w - 3; x++)
+    if ([0, 1, 2, 3].every(i => isWalkable(f, x + i, y) && f.tiles[y * f.w + x + i] !== STAIRS)) {
+      g.player = { x, y }; g.monsters = []; g.embers = []; g.light = 80;
+      return g;
+    }
+  throw new Error('no corridor');
+}
+
+test('flare costs light and stuns visible monsters', () => {
+  const g = openCorridorGame();
+  g.monsters = [{ type: 'drip', x: g.player.x + 2, y: g.player.y, hp: 1 }];
+  const l = g.light;
+  assert.ok(act(g, { type: 'flare' }));
+  assert.equal(g.light, l - FLARE_COST - 1);
+  assert.ok(g.monsters[0].stun >= 0 && g.monsters[0].stun < 2 + 1);
+  assert.equal(g.monsters[0].x, g.player.x + 2); // did not move
+});
+
+test('flare refused when it would kill you', () => {
+  const g = openCorridorGame(); g.light = FLARE_COST;
+  assert.equal(act(g, { type: 'flare' }), false);
+});
+
+test('lunge dashes two tiles for 5 light (+1 drain)', () => {
+  const g = openCorridorGame(); const x0 = g.player.x;
+  assert.ok(act(g, { type: 'lunge', dx: 1, dy: 0 }));
+  assert.equal(g.player.x, x0 + 2);
+  assert.equal(g.light, 80 - LUNGE_COST - 1);
+});
+
+test('lunge stops and kills a monster in the path', () => {
+  const g = openCorridorGame(); const x0 = g.player.x;
+  g.monsters = [{ type: 'moth', x: x0 + 2, y: g.player.y, hp: 1 }];
+  act(g, { type: 'lunge', dx: 1, dy: 0 });
+  assert.equal(g.player.x, x0 + 1);
+  assert.equal(g.monsters.length, 0);
+});
+
+test('bot is deterministic', () => {
+  assert.equal(playBot(5).turn, playBot(5).turn);
+});

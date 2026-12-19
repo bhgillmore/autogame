@@ -98,7 +98,9 @@ const KEYS = {
 addEventListener('keydown', (e) => {
   if (game.over) { restart(); return; }
   if (e.key === ' ' || e.key === '.') { doAct({ type: 'wait' }); e.preventDefault(); return; }
-  const d = KEYS[e.key];
+  if (e.key === 'f' || e.key === 'F') { doAct({ type: 'flare' }); e.preventDefault(); return; }
+  const d = KEYS[e.key] || KEYS[e.key.toLowerCase()];
+  if (d && e.shiftKey) { doAct({ type: 'lunge', dx: d[0], dy: d[1] }); e.preventDefault(); return; }
   if (d) { doAct({ type: 'move', dx: d[0], dy: d[1] }); e.preventDefault(); }
 });
 

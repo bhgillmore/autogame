@@ -5,6 +5,7 @@ import { spawnMonsters, monsterTurn, monsterAt, ATTACK_COST } from './monsters.j
 export const MAX_LIGHT = 100;
 export const EMBER_LIGHT = 15;
 export const STAIRS_LIGHT = 10;
+export const FLARE_COST = 20, FLARE_RADIUS = 8, LUNGE_COST = 5, STUN_TURNS = 2;
 
 export function sightRadius(light) { return 2 + Math.ceil(light / 20); }
 
@@ -38,9 +39,9 @@ function los(floor, x0, y0, x1, y1) {
   return true;
 }
 
-export function computeVisibility(g) {
+export function computeVisibility(g, radius) {
   const { floor, player } = g;
-  const r = sightRadius(g.light);
+  const r = radius ?? sightRadius(g.light);
   g.visible.fill(0);
   for (let y = Math.max(0, player.y - r); y <= Math.min(floor.h - 1, player.y + r); y++)
     for (let x = Math.max(0, player.x - r); x <= Math.min(floor.w - 1, player.x + r); x++) {
@@ -59,22 +60,27 @@ export function score(g) { return g.depth * 100 + g.embersTaken; }
 export function act(g, action) {
   if (g.over) return false;
   if (action.type === 'move') {
-    const nx = g.player.x + action.dx, ny = g.player.y + action.dy;
     if (Math.abs(action.dx) + Math.abs(action.dy) !== 1) return false;
-    if (!isWalkable(g.floor, nx, ny)) return false;
-    const mi = monsterAt(g, nx, ny);
-    if (mi >= 0) { // attack: kill it, stay in place, pay extra light
-      g.monsters.splice(mi, 1);
-      g.light -= ATTACK_COST;
-    } else {
-    g.player.x = nx; g.player.y = ny;
-    const ei = g.embers.findIndex(e => e.x === nx && e.y === ny);
-    if (ei >= 0) {
-      g.embers.splice(ei, 1);
-      g.light = Math.min(MAX_LIGHT, g.light + EMBER_LIGHT);
-      g.embersTaken++;
-    }
-    if (g.floor.tiles[ny * g.floor.w + nx] === STAIRS) descend(g);
+    if (!isWalkable(g.floor, g.player.x + action.dx, g.player.y + action.dy)) return false;
+    stepOrAttack(g, action.dx, action.dy);
+  } else if (action.type === 'flare') {
+    if (g.light <= FLARE_COST) return false; // never allow suicide by flare
+    g.light -= FLARE_COST;
+    computeVisibility(g, FLARE_RADIUS);
+    for (const m of g.monsters) if (g.visible[m.y * g.floor.w + m.x]) m.stun = STUN_TURNS;
+    g.log.push('Flare! Monsters in view are stunned.');
+  } else if (action.type === 'lunge') {
+    if (Math.abs(action.dx) + Math.abs(action.dy) !== 1) return false;
+    if (g.light <= LUNGE_COST) return false;
+    if (!isWalkable(g.floor, g.player.x + action.dx, g.player.y + action.dy)) return false;
+    g.light -= LUNGE_COST;
+    const d0 = g.depth;
+    for (let i = 0; i < 2; i++) {
+      const nx = g.player.x + action.dx, ny = g.player.y + action.dy;
+      if (!isWalkable(g.floor, nx, ny)) break;
+      const hit = monsterAt(g, nx, ny) >= 0;
+      stepOrAttack(g, action.dx, action.dy);
+      if (hit || g.depth !== d0) break;
     }
   } else if (action.type !== 'wait') {
     return false;
@@ -87,6 +93,21 @@ export function act(g, action) {
   g.score = score(g);
   computeVisibility(g);
   return true;
+}
+
+// Move one tile, or attack a monster standing there (player stays put).
+function stepOrAttack(g, dx, dy) {
+  const nx = g.player.x + dx, ny = g.player.y + dy;
+  const mi = monsterAt(g, nx, ny);
+  if (mi >= 0) { g.monsters.splice(mi, 1); g.light -= ATTACK_COST; return; }
+  g.player.x = nx; g.player.y = ny;
+  const ei = g.embers.findIndex(e => e.x === nx && e.y === ny);
+  if (ei >= 0) {
+    g.embers.splice(ei, 1);
+    g.light = Math.min(MAX_LIGHT, g.light + EMBER_LIGHT);
+    g.embersTaken++;
+  }
+  if (g.floor.tiles[ny * g.floor.w + nx] === STAIRS) descend(g);
 }
 
 function descend(g) {

@@ -45,6 +45,7 @@ export function monsterTurn(g) {
   const p = g.player, dead = new Set();
   for (const m of g.monsters) {
     if (dead.has(m)) continue;
+    if (m.stun > 0) { m.stun--; continue; }
     if (m.type === DRIP) {
       if (g.visible[m.y * g.floor.w + m.x]) continue; // lit: frozen
       stepToward(g, m, p.x, p.y);
