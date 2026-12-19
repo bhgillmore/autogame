@@ -18,7 +18,7 @@
 
 ## Milestone commits
 - M1: see `git log --grep 'MILESTONE M1'`
-- M2: see `git log --grep 'MILESTONE M2'`
+- M2: 46aa781
 
 ## Render notes
 - Camera follows the player, ~15 tiles across the shorter screen edge (phone-tested by Ben: swipe works). HUD is a full-width
