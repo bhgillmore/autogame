@@ -76,3 +76,45 @@ test('walking onto stairs descends and restores some light', () => {
   assert.equal(g.depth, 2);
   assert.equal(g.light, 50 + 10 - 1);
 });
+
+import { spawnMonsters, monsterTurn, DRIP, MOTH, MOTH_STEAL } from '../src/core/monsters.js';
+
+test('monster spawn is deterministic and counts scale with depth', () => {
+  const a = newGame(5), b = newGame(5);
+  assert.deepEqual(a.monsters, b.monsters);
+  const f = generateFloor(5, 1), f6 = generateFloor(5, 6);
+  assert.ok(spawnMonsters(f6, 6, makeRng(1)).length > spawnMonsters(f, 1, makeRng(1)).length);
+});
+
+test('replay with same actions is deterministic', () => {
+  const run = () => { const g = newGame(9); const dirs = [[1,0],[0,1],[-1,0],[0,-1]];
+    for (let i = 0; i < 150; i++) act(g, { type: 'move', dx: dirs[i % 4][0], dy: dirs[i % 4][1] });
+    return JSON.stringify([g.light, g.player, g.monsters, g.turn]); };
+  assert.equal(run(), run());
+});
+
+test('lit Drip freezes; hidden Drip advances', () => {
+  const g = newGame(3);
+  const p = g.player;
+  const spot = [[1,0],[2,0],[-1,0],[-2,0],[0,1],[0,2],[0,-1],[0,-2]].map(([dx,dy]) => ({x:p.x+dx,y:p.y+dy}))
+    .find(c => g.floor.tiles[c.y*g.floor.w+c.x] && g.visible[c.y*g.floor.w+c.x]);
+  g.monsters = [{ type: DRIP, x: spot.x, y: spot.y, hp: 1 }];
+  const before = { ...g.monsters[0] };
+  monsterTurn(g);
+  assert.deepEqual({ x: g.monsters[0].x, y: g.monsters[0].y }, { x: before.x, y: before.y });
+  g.visible.fill(0);
+  const l = g.light; monsterTurn(g);
+  assert.ok(g.monsters.length === 0 || g.monsters[0].x !== before.x || g.monsters[0].y !== before.y || g.light < l);
+});
+
+test('Moth steals light on contact; moving into a monster kills it for 2 extra light', () => {
+  const g = newGame(3), p = g.player;
+  g.monsters = [{ type: MOTH, x: p.x + 1, y: p.y, hp: 1 }];
+  const l = g.light; monsterTurn(g);
+  assert.equal(g.light, l - MOTH_STEAL); assert.equal(g.monsters.length, 0);
+  const h = newGame(3), q = h.player;
+  const d = [[1,0],[-1,0],[0,1],[0,-1]].find(([dx,dy]) => h.floor.tiles[(q.y+dy)*h.floor.w+q.x+dx] === 1);
+  h.monsters = [{ type: DRIP, x: q.x + d[0], y: q.y + d[1], hp: 1 }];
+  const l2 = h.light; act(h, { type: 'move', dx: d[0], dy: d[1] });
+  assert.equal(h.monsters.length, 0); assert.deepEqual(h.player, q); assert.equal(h.light, l2 - 3);
+});

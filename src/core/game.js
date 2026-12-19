@@ -1,4 +1,6 @@
 import { generateFloor, isWalkable, STAIRS } from './gen.js';
+import { makeRng } from './rng.js';
+import { spawnMonsters, monsterTurn, monsterAt, ATTACK_COST } from './monsters.js';
 
 export const MAX_LIGHT = 100;
 export const EMBER_LIGHT = 15;
@@ -8,8 +10,9 @@ export function sightRadius(light) { return 2 + Math.ceil(light / 20); }
 
 export function newGame(seed = 1) {
   const floor = generateFloor(seed, 1);
+  const rng = makeRng((seed ^ 0x9e3779b9) >>> 0);
   const g = {
-    seed, depth: 1, floor,
+    seed, depth: 1, floor, rng, monsters: spawnMonsters(floor, 1, rng),
     player: { ...floor.start },
     light: MAX_LIGHT, turn: 0, score: 0, embersTaken: 0,
     embers: floor.embers.map(e => ({ ...e })),
@@ -59,6 +62,11 @@ export function act(g, action) {
     const nx = g.player.x + action.dx, ny = g.player.y + action.dy;
     if (Math.abs(action.dx) + Math.abs(action.dy) !== 1) return false;
     if (!isWalkable(g.floor, nx, ny)) return false;
+    const mi = monsterAt(g, nx, ny);
+    if (mi >= 0) { // attack: kill it, stay in place, pay extra light
+      g.monsters.splice(mi, 1);
+      g.light -= ATTACK_COST;
+    } else {
     g.player.x = nx; g.player.y = ny;
     const ei = g.embers.findIndex(e => e.x === nx && e.y === ny);
     if (ei >= 0) {
@@ -67,11 +75,14 @@ export function act(g, action) {
       g.embersTaken++;
     }
     if (g.floor.tiles[ny * g.floor.w + nx] === STAIRS) descend(g);
+    }
   } else if (action.type !== 'wait') {
     return false;
   }
   g.turn++;
   g.light -= 1;
+  computeVisibility(g);
+  if (g.light > 0) monsterTurn(g);
   if (g.light <= 0) { g.light = 0; g.over = true; }
   g.score = score(g);
   computeVisibility(g);
@@ -83,6 +94,7 @@ function descend(g) {
   g.floor = generateFloor(g.seed, g.depth);
   g.player = { ...g.floor.start };
   g.embers = g.floor.embers.map(e => ({ ...e }));
+  g.monsters = spawnMonsters(g.floor, g.depth, g.rng);
   g.seen = new Uint8Array(g.floor.w * g.floor.h);
   g.visible = new Uint8Array(g.floor.w * g.floor.h);
   g.light = Math.min(MAX_LIGHT, g.light + STAIRS_LIGHT);

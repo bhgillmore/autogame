@@ -9,3 +9,4 @@
   state can be restored (git tags are blocked by the push proxy, 403). Owner is a passive observer.
 - 2026-12-18 **Schedule**: two runs/night (~00:40 and ~03:50 ET), off-peak, same 5h usage window.
   Runs are small; if a run starts while usage-capped it simply won't progress and the next retries.
+- 2026-12-19 **M2 monster rules**: Drip freezes while on a visible tile; when hidden it steps greedily toward the player and, ending adjacent, douses 6 light and is consumed. Moth moves every turn: toward the player within 6 (manhattan), else random drift via `g.rng`; adjacent = contact, steals 5 light and is consumed. Moving into a monster kills it (player stays put, extra 2 light). Contact-consume keeps threat bounded without HP/combat rules; numbers are placeholders for M3 bot tuning. Spawns: drips 2+depth (max 10), moths 1+depth/2 (max 6), >=8 tiles from start. Monster RNG is one game-level seeded stream (`g.rng`) so replays are deterministic.
