@@ -67,7 +67,10 @@ export function act(g, action) {
     if (g.light <= FLARE_COST) return false; // never allow suicide by flare
     g.light -= FLARE_COST;
     computeVisibility(g, FLARE_RADIUS);
-    for (const m of g.monsters) if (g.visible[m.y * g.floor.w + m.x]) m.stun = STUN_TURNS;
+    for (const m of g.monsters) if (g.visible[m.y * g.floor.w + m.x]) {
+      if (m.type === 'hollow') m.hp = 0; else m.stun = STUN_TURNS;
+    }
+    g.monsters = g.monsters.filter(m => m.hp > 0);
     g.log.push('Flare! Monsters in view are stunned.');
   } else if (action.type === 'lunge') {
     if (Math.abs(action.dx) + Math.abs(action.dy) !== 1) return false;
@@ -99,7 +102,10 @@ export function act(g, action) {
 function stepOrAttack(g, dx, dy) {
   const nx = g.player.x + dx, ny = g.player.y + dy;
   const mi = monsterAt(g, nx, ny);
-  if (mi >= 0) { g.monsters.splice(mi, 1); g.light -= ATTACK_COST; return; }
+  if (mi >= 0) {
+    if (--g.monsters[mi].hp <= 0) g.monsters.splice(mi, 1);
+    g.light -= ATTACK_COST; return;
+  }
   g.player.x = nx; g.player.y = ny;
   const ei = g.embers.findIndex(e => e.x === nx && e.y === ny);
   if (ei >= 0) {

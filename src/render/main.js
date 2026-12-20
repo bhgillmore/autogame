@@ -53,9 +53,10 @@ function draw() {
   }
   for (const m of g.monsters) {
     if (!g.visible[m.y * f.w + m.x]) continue;
-    ctx.fillStyle = m.type === 'drip' ? '#5aa9e6' : '#d9d4ff';
+    ctx.fillStyle = { drip: '#5aa9e6', hollow: '#8a8a99', warden: m.asleep ? '#7a3b3b' : '#ff4d4d' }[m.type] || '#d9d4ff';
     ctx.beginPath();
     if (m.type === 'drip') ctx.arc(ox + (m.x + 0.5) * ts, oy + (m.y + 0.5) * ts, ts * 0.3, 0, 7);
+    else if (m.type === 'hollow' || m.type === 'warden') { const r = ts * (m.type === 'warden' ? 0.46 : 0.34); ctx.rect(ox + (m.x + 0.5) * ts - r, oy + (m.y + 0.5) * ts - r, 2 * r, 2 * r); }
     else { const cx = ox + (m.x + 0.5) * ts, cy = oy + (m.y + 0.5) * ts, r = ts * 0.34; ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r, cy + r * 0.6); ctx.lineTo(cx - r, cy + r * 0.6); ctx.closePath(); }
     ctx.fill();
   }

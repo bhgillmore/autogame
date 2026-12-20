@@ -1,6 +1,7 @@
 import { isWalkable, STAIRS } from './gen.js';
 
-export const DRIP = 'drip', MOTH = 'moth';
+export const DRIP = 'drip', MOTH = 'moth', HOLLOW = 'hollow', WARDEN = 'warden';
+export const HOLLOW_DOUSE = 8, WARDEN_HIT = 12, WARDEN_WAKE_LIGHT = 30, WARDEN_REST = 2;
 export const DRIP_DOUSE = 6;   // light lost when a Drip reaches you
 export const MOTH_STEAL = 5;   // light stolen by a Moth on contact
 export const ATTACK_COST = 2;  // extra light spent killing something
@@ -20,10 +21,15 @@ export function spawnMonsters(floor, depth, rng) {
   const place = (type, n) => {
     for (let i = 0; i < n && cells.length; i++) {
       const c = cells.splice(rng.int(0, cells.length - 1), 1)[0];
-      out.push({ type, x: c.x, y: c.y, hp: 1 });
+      out.push({ type, x: c.x, y: c.y, hp: type === HOLLOW ? 2 : 1 });
     }
   };
   place(DRIP, drips); place(MOTH, moths);
+  if (depth >= 4) place(HOLLOW, Math.min(depth - 3, 4));
+  if (depth % 5 === 0) {
+    place(WARDEN, 1);
+    const w = out[out.length - 1]; w.hp = 3; w.asleep = true;
+  }
   return out;
 }
 
@@ -46,11 +52,25 @@ export function monsterTurn(g) {
   for (const m of g.monsters) {
     if (dead.has(m)) continue;
     if (m.stun > 0) { m.stun--; continue; }
+    if (m.type === WARDEN && m.asleep) {
+      if (g.light >= WARDEN_WAKE_LIGHT) continue;
+      m.asleep = false; g.log.push('The Warden wakes.');
+    }
     if (m.type === DRIP) {
       if (g.visible[m.y * g.floor.w + m.x]) continue; // lit: frozen
       stepToward(g, m, p.x, p.y);
       if (Math.abs(m.x - p.x) + Math.abs(m.y - p.y) <= 1) {
         g.light -= DRIP_DOUSE; dead.add(m); g.log.push('A drip douses you.');
+      }
+    } else if (m.type === HOLLOW) {
+      stepToward(g, m, p.x, p.y);
+      if (Math.abs(m.x - p.x) + Math.abs(m.y - p.y) <= 1) {
+        g.light -= HOLLOW_DOUSE; dead.add(m); g.log.push('A hollow drains you.');
+      }
+    } else if (m.type === WARDEN) {
+      stepToward(g, m, p.x, p.y);
+      if (Math.abs(m.x - p.x) + Math.abs(m.y - p.y) <= 1) {
+        g.light -= WARDEN_HIT; m.stun = WARDEN_REST; g.log.push('The Warden strikes!');
       }
     } else if (m.type === MOTH) {
       const d = Math.abs(m.x - p.x) + Math.abs(m.y - p.y);

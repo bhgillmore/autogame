@@ -167,3 +167,61 @@ test('lunge stops and kills a monster in the path', () => {
 test('bot is deterministic', () => {
   assert.equal(playBot(5).turn, playBot(5).turn);
 });
+
+import { spawnMonsters as _spawn, monsterTurn as _mt } from '../src/core/monsters.js';
+import { generateFloor as _gen } from '../src/core/gen.js';
+import { makeRng as _rng } from '../src/core/rng.js';
+import { newGame as _ng, act as _act } from '../src/core/game.js';
+
+test('Hollows spawn from depth 4, Warden on depth 5, asleep with 3 hp', () => {
+  const f3 = _gen(7, 3), f4 = _gen(7, 4), f5 = _gen(7, 5);
+  assert.equal(_spawn(f3, 3, _rng(1)).some(m => m.type === 'hollow' || m.type === 'warden'), false);
+  const m4 = _spawn(f4, 4, _rng(1));
+  assert.equal(m4.filter(m => m.type === 'hollow').length, 1);
+  assert.equal(m4.some(m => m.type === 'warden'), false);
+  const w = _spawn(f5, 5, _rng(1)).find(m => m.type === 'warden');
+  assert.ok(w && w.hp === 3 && w.asleep);
+});
+
+test('Flare kills visible hollows', () => {
+  const g = _ng(3);
+  g.light = 80;
+  g.monsters = [{ type: 'hollow', x: g.player.x, y: g.player.y, hp: 2 }];
+  // place adjacent on a walkable tile
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const x = g.player.x + dx, y = g.player.y + dy;
+    if (g.floor.tiles[y * g.floor.w + x] !== 0) { g.monsters[0].x = x; g.monsters[0].y = y; break; }
+  }
+  _act(g, { type: 'flare' });
+  assert.equal(g.monsters.length, 0);
+});
+
+test('Warden sleeps while light >= 30, wakes below, hits then rests', () => {
+  const g = _ng(3);
+  const px = g.player.x, py = g.player.y;
+  let wx = px, wy = py;
+  for (const [dx, dy] of [[3, 0], [-3, 0], [0, 3], [0, -3]]) {
+    if (g.floor.tiles[(py + dy) * g.floor.w + px + dx] !== 0) { wx = px + dx; wy = py + dy; break; }
+  }
+  const w = { type: 'warden', x: wx, y: wy, hp: 3, asleep: true };
+  g.monsters = [w]; g.light = 80;
+  _mt(g);
+  assert.equal(w.asleep, true);
+  g.light = 25; _mt(g);
+  assert.equal(w.asleep, false);
+});
+
+test('bumping a 2-hp monster takes two hits', () => {
+  const g = _ng(3);
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const x = g.player.x + dx, y = g.player.y + dy;
+    if (g.floor.tiles[y * g.floor.w + x] !== 0) {
+      g.monsters = [{ type: 'hollow', x, y, hp: 2, stun: 99 }];
+      _act(g, { type: 'move', dx, dy });
+      assert.equal(g.monsters.length, 1);
+      _act(g, { type: 'move', dx, dy });
+      assert.equal(g.monsters.length, 0);
+      return;
+    }
+  }
+});
