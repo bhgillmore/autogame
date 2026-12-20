@@ -1,13 +1,14 @@
 import { generateFloor, isWalkable, STAIRS } from './gen.js';
 import { makeRng } from './rng.js';
 import { spawnMonsters, monsterTurn, monsterAt, ATTACK_COST } from './monsters.js';
+import { has, makeOffer, MAGNET_RANGE, GLASS_SIGHT, GLASS_EXTRA_HIT } from './relics.js';
 
 export const MAX_LIGHT = 100;
 export const EMBER_LIGHT = 15;
 export const STAIRS_LIGHT = 10;
 export const FLARE_COST = 20, FLARE_RADIUS = 8, LUNGE_COST = 5, STUN_TURNS = 2;
 
-export function sightRadius(light) { return 2 + Math.ceil(light / 20); }
+export function sightRadius(light, g) { return 2 + Math.ceil(light / 20) + (g && has(g, 'glass') ? GLASS_SIGHT : 0); }
 
 export function newGame(seed = 1) {
   const floor = generateFloor(seed, 1);
@@ -19,7 +20,7 @@ export function newGame(seed = 1) {
     embers: floor.embers.map(e => ({ ...e })),
     seen: new Uint8Array(floor.w * floor.h),
     visible: new Uint8Array(floor.w * floor.h),
-    over: false, log: [],
+    over: false, log: [], relics: [], offer: null,
   };
   computeVisibility(g);
   return g;
@@ -41,7 +42,7 @@ function los(floor, x0, y0, x1, y1) {
 
 export function computeVisibility(g, radius) {
   const { floor, player } = g;
-  const r = radius ?? sightRadius(g.light);
+  const r = radius ?? sightRadius(g.light, g);
   g.visible.fill(0);
   for (let y = Math.max(0, player.y - r); y <= Math.min(floor.h - 1, player.y + r); y++)
     for (let x = Math.max(0, player.x - r); x <= Math.min(floor.w - 1, player.x + r); x++) {
@@ -59,6 +60,12 @@ export function score(g) { return g.depth * 100 + g.embersTaken; }
 // actions: {type:'move', dx, dy} | {type:'wait'}. Returns true if a turn was spent.
 export function act(g, action) {
   if (g.over) return false;
+  if (g.offer) { // a relic choice blocks all other actions and costs no turn
+    if (action.type !== 'relic' || !(action.index >= 0 && action.index < g.offer.length)) return false;
+    g.relics.push(g.offer[action.index]); g.offer = null;
+    computeVisibility(g);
+    return true;
+  }
   if (action.type === 'move') {
     if (Math.abs(action.dx) + Math.abs(action.dy) !== 1) return false;
     if (!isWalkable(g.floor, g.player.x + action.dx, g.player.y + action.dy)) return false;
@@ -89,7 +96,8 @@ export function act(g, action) {
     return false;
   }
   g.turn++;
-  g.light -= 1;
+  if (!(has(g, 'slowburn') && g.turn % 2 === 0)) g.light -= 1;
+  if (has(g, 'magnet')) magnet(g);
   computeVisibility(g);
   if (g.light > 0) monsterTurn(g);
   if (g.light <= 0) { g.light = 0; g.over = true; }
@@ -104,19 +112,29 @@ function stepOrAttack(g, dx, dy) {
   const mi = monsterAt(g, nx, ny);
   if (mi >= 0) {
     if (--g.monsters[mi].hp <= 0) g.monsters.splice(mi, 1);
-    g.light -= ATTACK_COST; return;
+    g.light -= ATTACK_COST + hitExtra(g); return;
   }
   g.player.x = nx; g.player.y = ny;
   const ei = g.embers.findIndex(e => e.x === nx && e.y === ny);
-  if (ei >= 0) {
-    g.embers.splice(ei, 1);
-    g.light = Math.min(MAX_LIGHT, g.light + EMBER_LIGHT);
-    g.embersTaken++;
-  }
+  if (ei >= 0) takeEmber(g, ei);
   if (g.floor.tiles[ny * g.floor.w + nx] === STAIRS) descend(g);
 }
 
+export function hitExtra(g) { return has(g, 'glass') ? GLASS_EXTRA_HIT : 0; }
+
+function takeEmber(g, i) {
+  g.embers.splice(i, 1);
+  g.light = Math.min(MAX_LIGHT, g.light + EMBER_LIGHT);
+  g.embersTaken++;
+}
+
+function magnet(g) {
+  for (let i = g.embers.length - 1; i >= 0; i--)
+    if (Math.abs(g.embers[i].x - g.player.x) + Math.abs(g.embers[i].y - g.player.y) <= MAGNET_RANGE) takeEmber(g, i);
+}
+
 function descend(g) {
+  const fromBoss = g.depth % 5 === 0;
   g.depth++;
   g.floor = generateFloor(g.seed, g.depth);
   g.player = { ...g.floor.start };
@@ -125,4 +143,5 @@ function descend(g) {
   g.seen = new Uint8Array(g.floor.w * g.floor.h);
   g.visible = new Uint8Array(g.floor.w * g.floor.h);
   g.light = Math.min(MAX_LIGHT, g.light + STAIRS_LIGHT);
+  if (fromBoss) { const o = makeOffer(g); if (o.length) g.offer = o; }
 }

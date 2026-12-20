@@ -225,3 +225,39 @@ test('bumping a 2-hp monster takes two hits', () => {
     }
   }
 });
+
+import { makeOffer, RELICS } from '../src/core/relics.js';
+
+test('offer after boss floor blocks actions until a relic is chosen', () => {
+  const g = newGame(3);
+  g.depth = 4; // descending from depth 5 requires being on it; simulate by placing at depth 5 stairs
+  g.depth = 5;
+  const s = g.floor.stairs;
+  g.player = { x: s.x - 1, y: s.y };
+  // find walkable neighbour of stairs to step from
+  for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+    if (isWalkable(g.floor, s.x - dx, s.y - dy)) { g.player = { x: s.x - dx, y: s.y - dy }; g.monsters = []; act(g, { type: 'move', dx, dy }); break; }
+  }
+  assert.equal(g.depth, 6);
+  assert.equal(g.offer.length, 3);
+  assert.equal(act(g, { type: 'wait' }), false);
+  const id = g.offer[1];
+  assert.equal(act(g, { type: 'relic', index: 1 }), true);
+  assert.deepEqual(g.relics, [id]);
+  assert.equal(g.offer, null);
+  assert.equal(makeOffer(g).includes(id), false);
+});
+
+test('slow burn halves drain, glass lantern widens sight, magnet pulls embers', () => {
+  let g = newGame(5); g.monsters = []; g.relics = ['slowburn'];
+  for (let i = 0; i < 10; i++) act(g, { type: 'wait' });
+  assert.equal(g.light, 95);
+  g = newGame(5); const base = sightRadius(g.light, g); g.relics = ['glass'];
+  assert.equal(sightRadius(g.light, g), base + 2);
+  g = newGame(5); g.monsters = []; g.relics = ['magnet'];
+  g.light = 50; g.embers = [{ x: g.player.x, y: g.player.y }];
+  const n = g.embersTaken; act(g, { type: 'wait' });
+  assert.equal(g.embersTaken, n + 1);
+});
+
+test('relic table is well formed', () => { assert.equal(Object.keys(RELICS).length, 3); });

@@ -1,4 +1,5 @@
 import { isWalkable, STAIRS } from './gen.js';
+import { has, GLASS_EXTRA_HIT } from './relics.js';
 
 export const DRIP = 'drip', MOTH = 'moth', HOLLOW = 'hollow', WARDEN = 'warden';
 export const HOLLOW_DOUSE = 8, WARDEN_HIT = 12, WARDEN_WAKE_LIGHT = 30, WARDEN_REST = 2;
@@ -33,6 +34,8 @@ export function spawnMonsters(floor, depth, rng) {
   return out;
 }
 
+const hit = (g, n) => n + (has(g, 'glass') ? GLASS_EXTRA_HIT : 0);
+
 export function monsterAt(g, x, y) { return g.monsters.findIndex(m => m.x === x && m.y === y); }
 
 function stepToward(g, m, tx, ty) {
@@ -60,17 +63,17 @@ export function monsterTurn(g) {
       if (g.visible[m.y * g.floor.w + m.x]) continue; // lit: frozen
       stepToward(g, m, p.x, p.y);
       if (Math.abs(m.x - p.x) + Math.abs(m.y - p.y) <= 1) {
-        g.light -= DRIP_DOUSE; dead.add(m); g.log.push('A drip douses you.');
+        g.light -= hit(g, DRIP_DOUSE); dead.add(m); g.log.push('A drip douses you.');
       }
     } else if (m.type === HOLLOW) {
       stepToward(g, m, p.x, p.y);
       if (Math.abs(m.x - p.x) + Math.abs(m.y - p.y) <= 1) {
-        g.light -= HOLLOW_DOUSE; dead.add(m); g.log.push('A hollow drains you.');
+        g.light -= hit(g, HOLLOW_DOUSE); dead.add(m); g.log.push('A hollow drains you.');
       }
     } else if (m.type === WARDEN) {
       stepToward(g, m, p.x, p.y);
       if (Math.abs(m.x - p.x) + Math.abs(m.y - p.y) <= 1) {
-        g.light -= WARDEN_HIT; m.stun = WARDEN_REST; g.log.push('The Warden strikes!');
+        g.light -= hit(g, WARDEN_HIT); m.stun = WARDEN_REST; g.log.push('The Warden strikes!');
       }
     } else if (m.type === MOTH) {
       const d = Math.abs(m.x - p.x) + Math.abs(m.y - p.y);
@@ -81,7 +84,7 @@ export function monsterTurn(g) {
         if (isWalkable(g.floor, x, y) && monsterAt(g, x, y) < 0) { m.x = x; m.y = y; }
       }
       if (Math.abs(m.x - p.x) + Math.abs(m.y - p.y) <= 1) {
-        g.light -= MOTH_STEAL; dead.add(m); g.log.push('A moth steals your light.');
+        g.light -= hit(g, MOTH_STEAL); dead.add(m); g.log.push('A moth steals your light.');
       }
     }
   }

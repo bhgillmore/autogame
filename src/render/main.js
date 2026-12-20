@@ -1,8 +1,12 @@
 import { newGame, act, MAX_LIGHT } from '../core/game.js';
 import { WALL, STAIRS } from '../core/gen.js';
+import { RELICS } from '../core/relics.js';
 
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
+let lungeArmed = false;
+let cards = [];
+let btns = []; // touch buttons {id,x,y,w,h}, canvas px
 let game = newGame((Date.now() >>> 0) % 100000 + 1);
 
 function resize() {
@@ -76,6 +80,41 @@ function draw() {
   ctx.fillStyle = '#e8dfc8';
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   ctx.fillText(line, bx, hud * 0.68);
+  // Touch buttons (bottom corners): Flare, Lunge (arm, then swipe).
+  const bs = Math.floor(Math.min(W, H) * 0.14), pad = Math.floor(bs * 0.2);
+  btns = [{ id: 'flare', x: pad, y: H - bs - pad, w: bs, h: bs }, { id: 'lunge', x: W - bs - pad, y: H - bs - pad, w: bs, h: bs }];
+  for (const b of btns) {
+    const on = b.id === 'lunge' && lungeArmed;
+    ctx.fillStyle = on ? 'rgba(255,179,71,0.85)' : 'rgba(42,36,51,0.7)';
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.fillStyle = on ? '#07060a' : '#e8dfc8'; ctx.textAlign = 'center';
+    ctx.font = `${Math.floor(bs * 0.26)}px monospace`;
+    ctx.fillText(b.id === 'flare' ? 'FLARE' : 'LUNGE', b.x + b.w / 2, b.y + b.h / 2);
+    ctx.textAlign = 'left';
+  }
+  if (g.relics.length) {
+    ctx.fillStyle = '#e8dfc8'; ctx.font = `${Math.max(9, Math.floor(hud * 0.22))}px monospace`;
+    ctx.fillText(g.relics.map(r => RELICS[r].name).join(' · '), bx, hud * 0.92);
+  }
+  cards = [];
+  if (g.offer) {
+    ctx.fillStyle = 'rgba(0,0,0,0.85)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#ffb347'; ctx.textAlign = 'center';
+    ctx.font = `${Math.floor(H * 0.04)}px monospace`;
+    ctx.fillText('The Warden falls. Choose a relic:', W / 2, H * 0.1);
+    const ch = Math.floor(H * 0.2), cw = Math.floor(W * 0.9);
+    g.offer.forEach((id, i) => {
+      const c = { index: i, x: (W - cw) / 2, y: H * 0.18 + i * (ch + H * 0.03), w: cw, h: ch };
+      cards.push(c);
+      ctx.fillStyle = '#2a2433'; ctx.fillRect(c.x, c.y, c.w, c.h);
+      ctx.fillStyle = '#ffb347'; ctx.font = `${Math.floor(ch * 0.26)}px monospace`;
+      ctx.fillText(`${i + 1}. ${RELICS[id].name}`, W / 2, c.y + ch * 0.32);
+      ctx.fillStyle = '#e8dfc8'; let f2 = Math.floor(ch * 0.16); ctx.font = `${f2}px monospace`;
+      while (ctx.measureText(RELICS[id].desc).width > cw * 0.95 && f2 > 8) { f2--; ctx.font = `${f2}px monospace`; }
+      ctx.fillText(RELICS[id].desc, W / 2, c.y + ch * 0.7);
+    });
+    ctx.textAlign = 'left';
+  }
   if (g.over) {
     ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#ffb347'; ctx.textAlign = 'center';
@@ -90,7 +129,7 @@ function draw() {
 }
 
 function restart() { game = newGame((Date.now() >>> 0) % 100000 + 1); draw(); }
-function doAct(a) { if (game.over) { restart(); return; } act(game, a); draw(); }
+function doAct(a) { lungeArmed = false; if (game.over) { restart(); return; } act(game, a); draw(); }
 
 const KEYS = {
   ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1],
@@ -98,6 +137,7 @@ const KEYS = {
 };
 addEventListener('keydown', (e) => {
   if (game.over) { restart(); return; }
+  if (game.offer) { const i = +e.key - 1; if (i >= 0 && i < game.offer.length) doAct({ type: 'relic', index: i }); return; }
   if (e.key === ' ' || e.key === '.') { doAct({ type: 'wait' }); e.preventDefault(); return; }
   if (e.key === 'f' || e.key === 'F') { doAct({ type: 'flare' }); e.preventDefault(); return; }
   const d = KEYS[e.key] || KEYS[e.key.toLowerCase()];
@@ -113,9 +153,19 @@ canvas.addEventListener('pointerup', (e) => {
   const dx = e.clientX - t0.x, dy = e.clientY - t0.y;
   t0 = null;
   if (game.over) { restart(); return; }
-  if (Math.hypot(dx, dy) < 20) { doAct({ type: 'wait' }); return; }
-  if (Math.abs(dx) > Math.abs(dy)) doAct({ type: 'move', dx: Math.sign(dx), dy: 0 });
-  else doAct({ type: 'move', dx: 0, dy: Math.sign(dy) });
+  const r = canvas.getBoundingClientRect(), k = canvas.width / r.width;
+  const px = (e.clientX - r.left) * k, py = (e.clientY - r.top) * k;
+  const inside = b => px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h;
+  if (game.offer) { const c = cards.find(inside); if (c) doAct({ type: 'relic', index: c.index }); return; }
+  if (Math.hypot(dx, dy) < 20) {
+    const b = btns.find(inside);
+    if (b && b.id === 'flare') { doAct({ type: 'flare' }); return; }
+    if (b && b.id === 'lunge') { lungeArmed = !lungeArmed; draw(); return; }
+    doAct({ type: 'wait' }); return;
+  }
+  const type = lungeArmed ? 'lunge' : 'move';
+  if (Math.abs(dx) > Math.abs(dy)) doAct({ type, dx: Math.sign(dx), dy: 0 });
+  else doAct({ type, dx: 0, dy: Math.sign(dy) });
 });
 
 addEventListener('resize', resize);

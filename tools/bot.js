@@ -26,6 +26,7 @@ function bfs(g, goals) { // first step dx,dy toward nearest goal and its distanc
 }
 
 function decide(g) {
+  if (g.offer) return { type: 'relic', index: 0 };
   const p = g.player;
   const near = g.monsters.filter(m => g.visible[m.y * g.floor.w + m.x] && Math.abs(m.x - p.x) + Math.abs(m.y - p.y) <= 3 && !(m.stun > 0));
   if (near.length >= 2 && g.light > FLARE_COST + 25) return { type: 'flare' };
