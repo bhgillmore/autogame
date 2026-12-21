@@ -28,6 +28,12 @@ function bfs(g, goals) { // first step dx,dy toward nearest goal and its distanc
 function decide(g) {
   if (g.offer) return { type: 'relic', index: 0 };
   const p = g.player;
+  const w = g.monsters.find(m => m.type === 'warden' && !m.asleep && Math.abs(m.x - p.x) + Math.abs(m.y - p.y) <= 2);
+  if (w) { // fight the Warden: flare to stun, then bump it down while it rests
+    const adj = Math.abs(w.x - p.x) + Math.abs(w.y - p.y) === 1;
+    if (adj && w.stun > 0) return { type: 'move', dx: w.x - p.x, dy: w.y - p.y };
+    if (!(w.stun > 0) && g.light > FLARE_COST + 5) return { type: 'flare' };
+  }
   const near = g.monsters.filter(m => g.visible[m.y * g.floor.w + m.x] && Math.abs(m.x - p.x) + Math.abs(m.y - p.y) <= 3 && !(m.stun > 0));
   if (near.length >= 2 && g.light > FLARE_COST + 25) return { type: 'flare' };
   const embers = g.embers.map(e => ({ x: e.x, y: e.y }));

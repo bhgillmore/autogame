@@ -1,7 +1,7 @@
 # STATE (read this first; update it last)
 
-**Last updated:** 2026-12-20 (autonomous run, M4 part 1)
-**Current milestone:** M4 part 2 done (relics, touch buttons). Next: M4 part 3 — balance, then M5 polish.
+**Last updated:** 2026-12-21 (autonomous run, M4 part 3)
+**Current milestone:** M4 part 3 done (balance pass). Next: M5 polish per ROADMAP.
 **Playable:** `index.html` (GitHub Pages). Arrows/WASD/swipe to move, space/tap to wait.
 
 ## Done
@@ -20,9 +20,13 @@
 - Render: relic choice screen (tap card or press 1-3), on-screen FLARE and LUNGE buttons (LUNGE arms; next swipe lunges), relic names in HUD. Headless-browser load check showed no JS errors; relic screen not yet seen visually.
 - Tests: 23 passing. Bot auto-picks relic 0; bot median depth still 5.
 
-## Next task (M4 part 3)
-1. Balance: runs ~240 turns vs 10-20 min goal. Most bot deaths at depth-5 Warden (bot never flares/fights it). Lower base drain or add embers; teach bot to flare+bump the Warden so relics get exercised.
-2. Then M5 polish per ROADMAP.
+## Done in M4 part 3
+- Balance: EMBER_LIGHT 15->20, ember count max(5,14-depth), +30 light on arriving at a boss floor (BOSS_ARRIVAL_LIGHT). Bot now flares then bumps an awake Warden. Bot (200 seeds): median depth 5->6, avg 4.8->6.7, avg turns 242->339. Depth 5 still the biggest wall (61/200 die there, crowd of moths/hollows + Warden).
+- 23 tests passing.
+
+## Next task (M5)
+1. Polish per ROADMAP (screen shake/flash on hit, title screen, best-score persistence via localStorage w/ try/catch).
+2. Optional: further balance — human runs likely longer than bot's ~340 turns; check depth-5 crowding.
 
 ## Milestone commits
 - M1: see `git log --grep 'MILESTONE M1'`
@@ -30,6 +34,7 @@
 - M3: 73d3af9
 - M4 part 1: 63b0cf8
 - M4 part 2: 479ec90
+- M4 part 3: (this commit; see `git log --grep 'M4c'`)
 
 ## Render notes
 - Camera follows the player, ~15 tiles across the shorter screen edge (phone-tested by Ben: swipe works). HUD is a full-width
@@ -46,3 +51,4 @@
 - 2026-12-19 M3 (~25 tool calls). Flare/Lunge are keyboard-only; renderer untested visually.
 - 2026-12-20 M4 part 1 (~12 tool calls). Hollow + Warden; renderer shapes unverified visually.
 - 2026-12-20 M4 part 2 (~15 tool calls). Relics + touch buttons; checked with headless Chromium.
+- 2026-12-21 M4 part 3 (~10 tool calls). Balance only; no render changes.

@@ -4,8 +4,8 @@ import { spawnMonsters, monsterTurn, monsterAt, ATTACK_COST } from './monsters.j
 import { has, makeOffer, MAGNET_RANGE, GLASS_SIGHT, GLASS_EXTRA_HIT } from './relics.js';
 
 export const MAX_LIGHT = 100;
-export const EMBER_LIGHT = 15;
-export const STAIRS_LIGHT = 10;
+export const EMBER_LIGHT = 20;
+export const STAIRS_LIGHT = 10, BOSS_ARRIVAL_LIGHT = 30;
 export const FLARE_COST = 20, FLARE_RADIUS = 8, LUNGE_COST = 5, STUN_TURNS = 2;
 
 export function sightRadius(light, g) { return 2 + Math.ceil(light / 20) + (g && has(g, 'glass') ? GLASS_SIGHT : 0); }
@@ -143,5 +143,6 @@ function descend(g) {
   g.seen = new Uint8Array(g.floor.w * g.floor.h);
   g.visible = new Uint8Array(g.floor.w * g.floor.h);
   g.light = Math.min(MAX_LIGHT, g.light + STAIRS_LIGHT);
+  if (g.depth % 5 === 0) g.light = Math.min(MAX_LIGHT, g.light + BOSS_ARRIVAL_LIGHT); // brazier before the Warden
   if (fromBoss) { const o = makeOffer(g); if (o.length) g.offer = o; }
 }

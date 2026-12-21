@@ -40,7 +40,7 @@ export function generateFloor(seed, depth) {
   const floorCells = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++)
     if (tiles[y * W + x] === FLOOR && !(x === start.x && y === start.y)) floorCells.push({ x, y });
-  const count = Math.max(4, 12 - depth);
+  const count = Math.max(5, 14 - depth);
   const embers = [];
   for (let i = 0; i < count && floorCells.length; i++) {
     const idx = rng.int(0, floorCells.length - 1);
