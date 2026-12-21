@@ -7,6 +7,13 @@ const ctx = canvas.getContext('2d');
 let lungeArmed = false;
 let cards = [];
 let btns = []; // touch buttons {id,x,y,w,h}, canvas px
+let title = true;
+let shake = 0; // frames of hit feedback remaining
+let best = 0;
+try { best = +localStorage.getItem('lanternfall.best') || 0; } catch (e) { /* storage unavailable */ }
+function saveBest() {
+  if (game.score > best) { best = game.score; try { localStorage.setItem('lanternfall.best', String(best)); } catch (e) { /* ignore */ } }
+}
 let game = newGame((Date.now() >>> 0) % 100000 + 1);
 
 function resize() {
@@ -35,6 +42,7 @@ function draw() {
   const oy = hud + Math.floor((mapH - shownRows * ts) / 2) - cy0 * ts;
   ctx.save();
   ctx.beginPath(); ctx.rect(0, hud, W, mapH); ctx.clip();
+  if (shake > 0) ctx.translate(Math.sin(shake * 7) * shake * 0.6 * (W / 400), Math.cos(shake * 5) * shake * 0.6 * (W / 400));
   for (let y = cy0; y < Math.min(f.h, cy0 + shownRows + 1); y++) for (let x = cx0; x < Math.min(f.w, cx0 + shownCols + 1); x++) {
     const i = y * f.w + x;
     if (!g.seen[i]) continue;
@@ -69,6 +77,7 @@ function draw() {
   ctx.arc(ox + (pl.x + 0.5) * ts, oy + (pl.y + 0.5) * ts, ts * 0.32, 0, 7);
   ctx.fill();
   ctx.restore();
+  if (shake > 0) { ctx.fillStyle = `rgba(200,30,30,${shake * 0.03})`; ctx.fillRect(0, hud, W, mapH); }
   // HUD: full-width light bar on top, one line of text beneath, sized to fit.
   const bx = W * 0.04, bw = W * 0.92, bh = hud * 0.26, by = hud * 0.14;
   ctx.fillStyle = '#2a2433'; ctx.fillRect(bx, by, bw, bh);
@@ -115,6 +124,19 @@ function draw() {
     });
     ctx.textAlign = 'left';
   }
+  if (title) {
+    ctx.fillStyle = '#07060a'; ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#ffb347';
+    ctx.font = `${Math.floor(Math.min(W * 0.12, H * 0.08))}px monospace`;
+    ctx.fillText('LANTERNFALL', W / 2, H * 0.35);
+    ctx.fillStyle = '#e8dfc8'; ctx.font = `${Math.floor(Math.min(W * 0.033, H * 0.03))}px monospace`;
+    ctx.fillText('Your light is your life. Embers refuel it.', W / 2, H * 0.45);
+    ctx.fillText('Swipe/arrows move · tap/space wait · F flare', W / 2, H * 0.5);
+    if (best) ctx.fillText(`Best score ${best}`, W / 2, H * 0.58);
+    ctx.fillStyle = '#ffb347'; ctx.fillText('Tap or press any key to begin', W / 2, H * 0.68);
+    ctx.textAlign = 'left';
+    return;
+  }
   if (g.over) {
     ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#ffb347'; ctx.textAlign = 'center';
@@ -122,20 +144,30 @@ function draw() {
     ctx.fillText('The light goes out.', W / 2, H * 0.42);
     ctx.font = `${Math.floor(H * 0.04)}px monospace`;
     ctx.fillStyle = '#e8dfc8';
-    ctx.fillText(`Depth ${g.depth}  Score ${g.score}`, W / 2, H * 0.52);
+    ctx.fillText(`Depth ${g.depth}  Score ${g.score}  Best ${best}`, W / 2, H * 0.52);
     ctx.fillText('Tap or press any key to restart', W / 2, H * 0.6);
     ctx.textAlign = 'left';
   }
 }
 
 function restart() { game = newGame((Date.now() >>> 0) % 100000 + 1); draw(); }
-function doAct(a) { lungeArmed = false; if (game.over) { restart(); return; } act(game, a); draw(); }
+function tick() { if (shake > 0) { shake--; draw(); if (shake > 0) requestAnimationFrame(tick); } }
+function doAct(a) {
+  lungeArmed = false;
+  if (game.over) { restart(); return; }
+  const before = game.light;
+  act(game, a);
+  if (game.light <= before - 4 && a.type !== 'flare' && a.type !== 'lunge') { shake = 10; requestAnimationFrame(tick); }
+  saveBest();
+  draw();
+}
 
 const KEYS = {
   ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1],
   ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0],
 };
 addEventListener('keydown', (e) => {
+  if (title) { title = false; draw(); return; }
   if (game.over) { restart(); return; }
   if (game.offer) { const i = +e.key - 1; if (i >= 0 && i < game.offer.length) doAct({ type: 'relic', index: i }); return; }
   if (e.key === ' ' || e.key === '.') { doAct({ type: 'wait' }); e.preventDefault(); return; }
@@ -152,6 +184,7 @@ canvas.addEventListener('pointerup', (e) => {
   if (!t0) return;
   const dx = e.clientX - t0.x, dy = e.clientY - t0.y;
   t0 = null;
+  if (title) { title = false; draw(); return; }
   if (game.over) { restart(); return; }
   const r = canvas.getBoundingClientRect(), k = canvas.width / r.width;
   const px = (e.clientX - r.left) * k, py = (e.clientY - r.top) * k;

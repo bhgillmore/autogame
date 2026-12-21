@@ -1,7 +1,7 @@
 # STATE (read this first; update it last)
 
 **Last updated:** 2026-12-21 (autonomous run, M4 part 3)
-**Current milestone:** M4 part 3 done (balance pass). Next: M5 polish per ROADMAP.
+**Current milestone:** M5 part 1 done (title, best score, hit shake). Next: M5 part 2 (particles, flicker) then M6.
 **Playable:** `index.html` (GitHub Pages). Arrows/WASD/swipe to move, space/tap to wait.
 
 ## Done
@@ -24,8 +24,11 @@
 - Balance: EMBER_LIGHT 15->20, ember count max(5,14-depth), +30 light on arriving at a boss floor (BOSS_ARRIVAL_LIGHT). Bot now flares then bumps an awake Warden. Bot (200 seeds): median depth 5->6, avg 4.8->6.7, avg turns 242->339. Depth 5 still the biggest wall (61/200 die there, crowd of moths/hollows + Warden).
 - 23 tests passing.
 
-## Next task (M5)
-1. Polish per ROADMAP (screen shake/flash on hit, title screen, best-score persistence via localStorage w/ try/catch).
+## Done in M5 part 1
+- Title screen (any key/tap), best score in localStorage (try/catch, shown on title + game over), screen shake + red flash when a non-flare/lunge action costs >=4 light. Checked with headless Chromium over http (file:// blanks because of ES modules; Pages is fine): title and map screenshots OK, no JS errors. 23 tests pass.
+
+## Next task (M5 part 2)
+1. Remaining polish: light flicker, ember particles, optional WebAudio blips. Then M6 (1000-seed bot balance, README).
 2. Optional: further balance — human runs likely longer than bot's ~340 turns; check depth-5 crowding.
 
 ## Milestone commits
@@ -35,6 +38,7 @@
 - M4 part 1: 63b0cf8
 - M4 part 2: 479ec90
 - M4 part 3: 089c402
+- M5 part 1: see `git log --grep 'MILESTONE M5a'`
 
 ## Render notes
 - Camera follows the player, ~15 tiles across the shorter screen edge (phone-tested by Ben: swipe works). HUD is a full-width
@@ -52,3 +56,4 @@
 - 2026-12-20 M4 part 1 (~12 tool calls). Hollow + Warden; renderer shapes unverified visually.
 - 2026-12-20 M4 part 2 (~15 tool calls). Relics + touch buttons; checked with headless Chromium.
 - 2026-12-21 M4 part 3 (~10 tool calls). Balance only; no render changes.
+- 2026-12-21 M5 part 1 (~12 tool calls). Title/best/shake; verified with screenshots.

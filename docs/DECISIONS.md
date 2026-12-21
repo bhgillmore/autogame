@@ -15,3 +15,4 @@
 - 2026-12-20 **M4b relics**: offer triggers on descending from a boss floor; choice costs no turn and blocks other actions (bot picks index 0). Glass Lantern's +2 applies to every light loss from monsters and bump attacks. Slow Burn skips drain on even turns. Magnet is manhattan <=3, ignores walls (simple). Lunge on touch = arm button then swipe, since swipe is already move.
 
 - 2026-12-21 (M4c balance): more/stronger embers (20 light, count 14-depth, min 5) and +30 light on arriving at a boss floor, because bot deaths clustered at depth 5 and runs were ~240 turns vs a 10-20 min goal. WARDEN_HIT left at 12 (lowering to 8 had no measurable effect). Bot now fights the Warden (flare, then bump while stunned).
+- 2026-12-21 (M5a polish): hit feedback is inferred in the renderer (light drop >=4 on non-flare/lunge action) so core stays untouched. Best score stored under `lanternfall.best`. Title screen dismissed by first input, which is consumed.
