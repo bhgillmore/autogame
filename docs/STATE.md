@@ -38,7 +38,7 @@
 - M4 part 1: 63b0cf8
 - M4 part 2: 479ec90
 - M4 part 3: 089c402
-- M5 part 1: see `git log --grep 'MILESTONE M5a'`
+- M5 part 1: 2c5df90
 
 ## Render notes
 - Camera follows the player, ~15 tiles across the shorter screen edge (phone-tested by Ben: swipe works). HUD is a full-width
