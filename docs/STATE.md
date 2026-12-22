@@ -42,7 +42,7 @@
 - M4 part 2: 479ec90
 - M4 part 3: 089c402
 - M5 part 1: 2c5df90
-- M5 part 2: (see git log)
+- M5 part 2: 9bbc22c
 
 ## Render notes
 - Camera follows the player, ~15 tiles across the shorter screen edge (phone-tested by Ben: swipe works). HUD is a full-width
