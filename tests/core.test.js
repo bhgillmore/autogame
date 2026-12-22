@@ -196,7 +196,7 @@ test('Flare kills visible hollows', () => {
   assert.equal(g.monsters.length, 0);
 });
 
-test('Warden sleeps while light >= 30, wakes below, hits then rests', () => {
+test('Warden sleeps while light >= 20, wakes below, hits then rests', () => {
   const g = _ng(3);
   const px = g.player.x, py = g.player.y;
   let wx = px, wy = py;
@@ -207,7 +207,7 @@ test('Warden sleeps while light >= 30, wakes below, hits then rests', () => {
   g.monsters = [w]; g.light = 80;
   _mt(g);
   assert.equal(w.asleep, true);
-  g.light = 25; _mt(g);
+  g.light = 15; _mt(g);
   assert.equal(w.asleep, false);
 });
 

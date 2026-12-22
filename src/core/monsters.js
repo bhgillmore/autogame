@@ -2,7 +2,7 @@ import { isWalkable, STAIRS } from './gen.js';
 import { has, GLASS_EXTRA_HIT } from './relics.js';
 
 export const DRIP = 'drip', MOTH = 'moth', HOLLOW = 'hollow', WARDEN = 'warden';
-export const HOLLOW_DOUSE = 8, WARDEN_HIT = 12, WARDEN_WAKE_LIGHT = 30, WARDEN_REST = 2;
+export const HOLLOW_DOUSE = 8, WARDEN_HIT = 12, WARDEN_WAKE_LIGHT = 20, WARDEN_REST = 2;
 export const DRIP_DOUSE = 6;   // light lost when a Drip reaches you
 export const MOTH_STEAL = 5;   // light stolen by a Moth on contact
 export const ATTACK_COST = 2;  // extra light spent killing something

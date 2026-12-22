@@ -30,7 +30,7 @@ darker, deadlier). Score = depth * 100 + embers collected + relics bonus.
 - **Drip** (slow, 1 hp): moves toward you only when out of your sight; freezes when lit.
 - **Moth** (erratic, 1 hp): attracted to light, steals 5 light on contact.
 - **Hollow** (2 hp, from depth 4): moves every turn, dies to a flare.
-- **Warden** (boss, every 5th floor): sleeps until light < 30.
+- **Warden** (boss, every 5th floor): sleeps until light < 20.
 
 ## Player actions
 - Move (4 dirs), wait, **Flare** (from M3: costs 20 light, lights radius 8 for 1 turn, stuns monsters in view),

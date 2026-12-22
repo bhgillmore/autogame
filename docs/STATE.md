@@ -1,7 +1,7 @@
 # STATE (read this first; update it last)
 
-**Last updated:** 2026-12-22 (autonomous run, M5 part 2)
-**Current milestone:** M5 part 2 done (flicker, ember particles). Next: M6 (1000-seed bot balance, README). WebAudio blips skipped.
+**Last updated:** 2026-12-22 (autonomous run, M6)
+**Current milestone:** M6 done (1000-seed bot balance, README). All roadmap milestones complete. Next: see 'Later' items in ROADMAP.md.
 **Playable:** `index.html` (GitHub Pages). Arrows/WASD/swipe to move, space/tap to wait.
 
 ## Done
@@ -30,9 +30,11 @@
 ## Done in M5 part 2
 - Renderer-only: continuous rAF loop (`frame`), light flicker on tile shading (stronger when light < 40), sparks drifting up from visible embers, 10-spark burst on light gain (ember pickup). Particles/clock are renderer state; core untouched. Headless Chromium over http: no JS errors. 23 tests pass.
 
-## Next task (M6)
-1. Run `tools/bot.js` over 1000 seeds, tune (depth 5 still the wall), write README with how to play.
-2. Optional: WebAudio blips (skipped, low value).
+## Done in M6
+- Ran bot over 1000 seeds: baseline median 6, avg 6.35, 333/1000 died at depth 5. Tried BOSS_ARRIVAL_LIGHT 45 (no effect), Warden wake light 20 (depth-5 deaths 333->249, avg 6.62) and 12 (170, avg 6.82, but Warden then almost never wakes). Chose 20. README written. 23 tests pass.
+
+## Next task
+Pick from ROADMAP 'Later': daily seed, more enemy types, biomes. Possibly view the Pages build screenshot-wise (renderer never eyeballed). Optional WebAudio skipped.
 
 ## Milestone commits
 - M1: see `git log --grep 'MILESTONE M1'`
@@ -43,6 +45,7 @@
 - M4 part 3: 089c402
 - M5 part 1: 2c5df90
 - M5 part 2: 9bbc22c
+- M6: (see git log --grep 'MILESTONE M6')
 
 ## Render notes
 - Camera follows the player, ~15 tiles across the shorter screen edge (phone-tested by Ben: swipe works). HUD is a full-width
@@ -62,3 +65,5 @@
 - 2026-12-21 M4 part 3 (~10 tool calls). Balance only; no render changes.
 - 2026-12-21 M5 part 1 (~12 tool calls). Title/best/shake; verified with screenshots.
 - 2026-12-22 M5 part 2 (~8 tool calls). Flicker + particles; smoke-tested headless, screenshot not eyeballed.
+
+- 2026-12-22 M6 (~12 tool calls). Balance (Warden wake 30->20) + README.
