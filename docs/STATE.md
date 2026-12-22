@@ -45,7 +45,7 @@ Pick from ROADMAP 'Later': daily seed, more enemy types, biomes. Possibly view t
 - M4 part 3: 089c402
 - M5 part 1: 2c5df90
 - M5 part 2: 9bbc22c
-- M6: (see git log --grep 'MILESTONE M6')
+- M6: 35ba097
 
 ## Render notes
 - Camera follows the player, ~15 tiles across the shorter screen edge (phone-tested by Ben: swipe works). HUD is a full-width
