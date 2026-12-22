@@ -1,7 +1,7 @@
 # STATE (read this first; update it last)
 
-**Last updated:** 2026-12-21 (autonomous run, M4 part 3)
-**Current milestone:** M5 part 1 done (title, best score, hit shake). Next: M5 part 2 (particles, flicker) then M6.
+**Last updated:** 2026-12-22 (autonomous run, M5 part 2)
+**Current milestone:** M5 part 2 done (flicker, ember particles). Next: M6 (1000-seed bot balance, README). WebAudio blips skipped.
 **Playable:** `index.html` (GitHub Pages). Arrows/WASD/swipe to move, space/tap to wait.
 
 ## Done
@@ -27,9 +27,12 @@
 ## Done in M5 part 1
 - Title screen (any key/tap), best score in localStorage (try/catch, shown on title + game over), screen shake + red flash when a non-flare/lunge action costs >=4 light. Checked with headless Chromium over http (file:// blanks because of ES modules; Pages is fine): title and map screenshots OK, no JS errors. 23 tests pass.
 
-## Next task (M5 part 2)
-1. Remaining polish: light flicker, ember particles, optional WebAudio blips. Then M6 (1000-seed bot balance, README).
-2. Optional: further balance — human runs likely longer than bot's ~340 turns; check depth-5 crowding.
+## Done in M5 part 2
+- Renderer-only: continuous rAF loop (`frame`), light flicker on tile shading (stronger when light < 40), sparks drifting up from visible embers, 10-spark burst on light gain (ember pickup). Particles/clock are renderer state; core untouched. Headless Chromium over http: no JS errors. 23 tests pass.
+
+## Next task (M6)
+1. Run `tools/bot.js` over 1000 seeds, tune (depth 5 still the wall), write README with how to play.
+2. Optional: WebAudio blips (skipped, low value).
 
 ## Milestone commits
 - M1: see `git log --grep 'MILESTONE M1'`
@@ -39,6 +42,7 @@
 - M4 part 2: 479ec90
 - M4 part 3: 089c402
 - M5 part 1: 2c5df90
+- M5 part 2: (see git log)
 
 ## Render notes
 - Camera follows the player, ~15 tiles across the shorter screen edge (phone-tested by Ben: swipe works). HUD is a full-width
@@ -57,3 +61,4 @@
 - 2026-12-20 M4 part 2 (~15 tool calls). Relics + touch buttons; checked with headless Chromium.
 - 2026-12-21 M4 part 3 (~10 tool calls). Balance only; no render changes.
 - 2026-12-21 M5 part 1 (~12 tool calls). Title/best/shake; verified with screenshots.
+- 2026-12-22 M5 part 2 (~8 tool calls). Flicker + particles; smoke-tested headless, screenshot not eyeballed.

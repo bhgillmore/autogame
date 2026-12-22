@@ -10,6 +10,8 @@ let btns = []; // touch buttons {id,x,y,w,h}, canvas px
 let title = true;
 let shake = 0; // frames of hit feedback remaining
 let best = 0;
+let parts = []; // particles in tile coords {x,y,vx,vy,life,max}
+let clock = 0; // seconds, renderer-only (flicker/particles; core stays deterministic)
 try { best = +localStorage.getItem('lanternfall.best') || 0; } catch (e) { /* storage unavailable */ }
 function saveBest() {
   if (game.score > best) { best = game.score; try { localStorage.setItem('lanternfall.best', String(best)); } catch (e) { /* ignore */ } }
@@ -40,6 +42,9 @@ function draw() {
   const shownCols = Math.min(viewCols, f.w), shownRows = Math.min(viewRows, f.h);
   const ox = Math.floor((W - shownCols * ts) / 2) - cx0 * ts;
   const oy = hud + Math.floor((mapH - shownRows * ts) / 2) - cy0 * ts;
+  // Flicker: gentle always, jittery when the light runs low.
+  const low = 1 - Math.min(1, g.light / 40);
+  const flick = 1 + Math.sin(clock * 9) * 0.03 + Math.sin(clock * 23.7) * (0.02 + 0.07 * low);
   ctx.save();
   ctx.beginPath(); ctx.rect(0, hud, W, mapH); ctx.clip();
   if (shake > 0) ctx.translate(Math.sin(shake * 7) * shake * 0.6 * (W / 400), Math.cos(shake * 5) * shake * 0.6 * (W / 400));
@@ -49,7 +54,7 @@ function draw() {
     const lit = g.visible[i];
     const t = f.tiles[i];
     let shade = 1;
-    if (lit) shade = Math.max(0.35, 1 - Math.hypot(x - pl.x, y - pl.y) / 9);
+    if (lit) shade = Math.max(0.35, 1 - Math.hypot(x - pl.x, y - pl.y) / 9) * flick;
     else shade = 0.18;
     if (t === WALL) ctx.fillStyle = `rgb(${50 * shade | 0},${42 * shade | 0},${58 * shade | 0})`;
     else if (t === STAIRS) ctx.fillStyle = `rgb(${120 * shade | 0},${200 * shade | 0},${220 * shade | 0})`;
@@ -62,6 +67,11 @@ function draw() {
     ctx.beginPath();
     ctx.arc(ox + (e.x + 0.5) * ts, oy + (e.y + 0.5) * ts, ts * 0.22, 0, 7);
     ctx.fill();
+  }
+  for (const p of parts) {
+    const a = Math.max(0, p.life / p.max);
+    ctx.fillStyle = `rgba(255,${160 + 80 * a | 0},71,${a})`;
+    ctx.fillRect(ox + p.x * ts, oy + p.y * ts, Math.max(2, ts * 0.1), Math.max(2, ts * 0.1));
   }
   for (const m of g.monsters) {
     if (!g.visible[m.y * f.w + m.x]) continue;
@@ -151,13 +161,34 @@ function draw() {
 }
 
 function restart() { game = newGame((Date.now() >>> 0) % 100000 + 1); draw(); }
-function tick() { if (shake > 0) { shake--; draw(); if (shake > 0) requestAnimationFrame(tick); } }
+function burst(x, y, n) {
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * 6.283 + clock, sp = 1.2 + (i % 3) * 0.5;
+    parts.push({ x: x + 0.5, y: y + 0.5, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 0.8, life: 0.7, max: 0.7 });
+  }
+}
+let last = 0;
+function frame(t) {
+  const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t; clock += dt;
+  if (!title) {
+    for (const e of game.embers) {
+      if (game.visible[e.y * game.floor.w + e.x] && ((clock * 60 + e.x * 7 + e.y * 13) | 0) % 40 === 0 && parts.length < 150)
+        parts.push({ x: e.x + 0.5, y: e.y + 0.3, vx: Math.sin(clock + e.x) * 0.15, vy: -0.6, life: 0.8, max: 0.8 });
+    }
+  }
+  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 1.5 * dt; p.life -= dt; }
+  parts = parts.filter(p => p.life > 0);
+  if (shake > 0 && ((clock * 60) | 0) % 2 === 0) shake--;
+  draw();
+  requestAnimationFrame(frame);
+}
 function doAct(a) {
   lungeArmed = false;
   if (game.over) { restart(); return; }
   const before = game.light;
   act(game, a);
-  if (game.light <= before - 4 && a.type !== 'flare' && a.type !== 'lunge') { shake = 10; requestAnimationFrame(tick); }
+  if (game.light > before && !game.over && a.type !== 'flare') burst(game.player.x, game.player.y, 10);
+  if (game.light <= before - 4 && a.type !== 'flare' && a.type !== 'lunge') shake = 10;
   saveBest();
   draw();
 }
@@ -203,3 +234,4 @@ canvas.addEventListener('pointerup', (e) => {
 
 addEventListener('resize', resize);
 resize();
+requestAnimationFrame(frame);
