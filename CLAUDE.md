@@ -5,7 +5,8 @@ sessions. The repo is your memory. Follow this file exactly.
 
 ## Session protocol (every session, in order)
 1. Read `docs/STATE.md` (current status + next task), then `docs/DESIGN.md` and `docs/DECISIONS.md`.
-2. If `docs/FEEDBACK.md` has unaddressed entries, handle them first.
+2. If `docs/FEEDBACK.md` has `[OPEN]` entries, handle them first (they are advisory: evaluate, then use or decline, and log why).
+   Any new enemy/pickup/mechanic must also get a row in `LEGEND` (`src/render/legend.js`).
 3. Do ONE milestone (or part of one) from `docs/ROADMAP.md`. Keep runs small: tokens are limited.
 4. Run `npm test` (node --test). Never commit with failing tests.
 5. Update `docs/STATE.md` (what changed, what is next, known bugs, rough cost of the run).

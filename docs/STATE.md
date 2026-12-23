@@ -39,7 +39,11 @@
 ## Done in Later: Leech
 - New enemy `leech` (`src/core/monsters.js`): depth 3+, count min(depth-2,2), 1 hp, moves only on odd turns, once adjacent it clings and drains 2 light EVERY turn (not consumed; bump to kill, -2 light). Green ellipse in renderer (not eyeballed). Bot doesn't hunt leeches, so bot avg depth fell 6.62->6.09 (200 seeds); left as is, humans can kill them. 26 tests pass.
 
+## Done: legend / help overlay (Ben feedback)
+- `src/render/legend.js` holds shared glyph drawing (`drawMonster`, `drawPlayer`, `drawEmber`) and the `LEGEND` rows + `drawHelp`. Help opens on first run, via `?` button or `?`/`H` key; no turn spent. Checked in headless Chromium at 430x900 and 1280x720 (screenshots looked good, no JS errors). RULE: any new enemy/pickup/mechanic needs a LEGEND row.
+
 ## Next task
+First: handle `docs/FEEDBACK.md` OPEN entry (mobile D-pad with design notes). Then:
 Pick from ROADMAP 'Later': biomes (flooded, crystal, fungal); maybe teach bot to bump adjacent leeches. Possibly view the Pages build screenshot-wise (renderer never eyeballed). Optional WebAudio skipped.
 
 ## Milestone commits

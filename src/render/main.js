@@ -2,6 +2,7 @@ import { newGame, act, MAX_LIGHT } from '../core/game.js';
 import { dailySeed, dailyKey } from '../core/daily.js';
 import { WALL, STAIRS } from '../core/gen.js';
 import { RELICS } from '../core/relics.js';
+import { drawMonster, drawPlayer, drawEmber, drawHelp } from './legend.js';
 
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
@@ -11,6 +12,10 @@ let btns = []; // touch buttons {id,x,y,w,h}, canvas px
 let title = true;
 let shake = 0; // frames of hit feedback remaining
 let best = 0;
+let help = false; // legend overlay; opening it never spends a turn
+let seenHelp = false;
+try { seenHelp = localStorage.getItem('lanternfall.seenHelp') === '1'; } catch (e) { /* storage unavailable */ }
+function openHelp() { help = true; seenHelp = true; try { localStorage.setItem('lanternfall.seenHelp', '1'); } catch (e) { /* ignore */ } draw(); }
 let parts = []; // particles in tile coords {x,y,vx,vy,life,max}
 let clock = 0; // seconds, renderer-only (flicker/particles; core stays deterministic)
 try { best = +localStorage.getItem('lanternfall.best') || 0; } catch (e) { /* storage unavailable */ }
@@ -24,7 +29,7 @@ function freshGame() { return newGame(daily ? dailySeed(...todayParts()) : (Date
 let game = freshGame();
 let dailyBest = 0;
 function loadDailyBest() { dailyBest = 0; try { dailyBest = +localStorage.getItem('lanternfall.daily.' + dailyKey(...todayParts())) || 0; } catch (e) { /* ignore */ } }
-function startMode(isDaily) { daily = isDaily; loadDailyBest(); game = freshGame(); title = false; draw(); }
+function startMode(isDaily) { daily = isDaily; loadDailyBest(); game = freshGame(); title = false; if (!seenHelp) openHelp(); else draw(); }
 loadDailyBest();
 
 function resize() {
@@ -72,10 +77,7 @@ function draw() {
   }
   for (const e of g.embers) {
     if (!g.visible[e.y * f.w + e.x]) continue;
-    ctx.fillStyle = '#ffb347';
-    ctx.beginPath();
-    ctx.arc(ox + (e.x + 0.5) * ts, oy + (e.y + 0.5) * ts, ts * 0.22, 0, 7);
-    ctx.fill();
+    drawEmber(ctx, ox + (e.x + 0.5) * ts, oy + (e.y + 0.5) * ts, ts);
   }
   for (const p of parts) {
     const a = Math.max(0, p.life / p.max);
@@ -84,18 +86,9 @@ function draw() {
   }
   for (const m of g.monsters) {
     if (!g.visible[m.y * f.w + m.x]) continue;
-    ctx.fillStyle = { drip: '#5aa9e6', hollow: '#8a8a99', leech: '#7bc47f', warden: m.asleep ? '#7a3b3b' : '#ff4d4d' }[m.type] || '#d9d4ff';
-    ctx.beginPath();
-    if (m.type === 'drip') ctx.arc(ox + (m.x + 0.5) * ts, oy + (m.y + 0.5) * ts, ts * 0.3, 0, 7);
-    else if (m.type === 'leech') ctx.ellipse(ox + (m.x + 0.5) * ts, oy + (m.y + 0.5) * ts, ts * 0.38, ts * 0.22, 0, 0, 7);
-    else if (m.type === 'hollow' || m.type === 'warden') { const r = ts * (m.type === 'warden' ? 0.46 : 0.34); ctx.rect(ox + (m.x + 0.5) * ts - r, oy + (m.y + 0.5) * ts - r, 2 * r, 2 * r); }
-    else { const cx = ox + (m.x + 0.5) * ts, cy = oy + (m.y + 0.5) * ts, r = ts * 0.34; ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r, cy + r * 0.6); ctx.lineTo(cx - r, cy + r * 0.6); ctx.closePath(); }
-    ctx.fill();
+    drawMonster(ctx, m.type, ox + (m.x + 0.5) * ts, oy + (m.y + 0.5) * ts, ts, m.asleep);
   }
-  ctx.fillStyle = '#fff3c4';
-  ctx.beginPath();
-  ctx.arc(ox + (pl.x + 0.5) * ts, oy + (pl.y + 0.5) * ts, ts * 0.32, 0, 7);
-  ctx.fill();
+  drawPlayer(ctx, ox + (pl.x + 0.5) * ts, oy + (pl.y + 0.5) * ts, ts);
   ctx.restore();
   if (shake > 0) { ctx.fillStyle = `rgba(200,30,30,${shake * 0.03})`; ctx.fillRect(0, hud, W, mapH); }
   // HUD: full-width light bar on top, one line of text beneath, sized to fit.
@@ -111,14 +104,16 @@ function draw() {
   ctx.fillText(line, bx, hud * 0.68);
   // Touch buttons (bottom corners): Flare, Lunge (arm, then swipe).
   const bs = Math.floor(Math.min(W, H) * 0.14), pad = Math.floor(bs * 0.2);
-  btns = [{ id: 'flare', x: pad, y: H - bs - pad, w: bs, h: bs }, { id: 'lunge', x: W - bs - pad, y: H - bs - pad, w: bs, h: bs }];
+  const hs = Math.floor(bs * 0.6);
+  btns = [{ id: 'flare', x: pad, y: H - bs - pad, w: bs, h: bs }, { id: 'lunge', x: W - bs - pad, y: H - bs - pad, w: bs, h: bs }, { id: 'help', x: Math.floor((W - hs) / 2), y: H - bs - pad + Math.floor((bs - hs) / 2), w: hs, h: hs }];
   for (const b of btns) {
     const on = b.id === 'lunge' && lungeArmed;
     ctx.fillStyle = on ? 'rgba(255,179,71,0.85)' : 'rgba(42,36,51,0.7)';
     ctx.fillRect(b.x, b.y, b.w, b.h);
     ctx.fillStyle = on ? '#07060a' : '#e8dfc8'; ctx.textAlign = 'center';
     ctx.font = `${Math.floor(bs * 0.26)}px monospace`;
-    ctx.fillText(b.id === 'flare' ? 'FLARE' : 'LUNGE', b.x + b.w / 2, b.y + b.h / 2);
+    if (b.id === 'help') { ctx.font = `${Math.floor(b.h * 0.6)}px monospace`; ctx.fillText('?', b.x + b.w / 2, b.y + b.h / 2); }
+    else ctx.fillText(b.id === 'flare' ? 'FLARE' : 'LUNGE', b.x + b.w / 2, b.y + b.h / 2);
     ctx.textAlign = 'left';
   }
   if (g.relics.length) {
@@ -144,6 +139,7 @@ function draw() {
     });
     ctx.textAlign = 'left';
   }
+  if (help && !title) drawHelp(ctx, W, H);
   if (title) {
     ctx.fillStyle = '#07060a'; ctx.fillRect(0, 0, W, H);
     ctx.textAlign = 'center'; ctx.fillStyle = '#ffb347';
@@ -152,6 +148,7 @@ function draw() {
     ctx.fillStyle = '#e8dfc8'; ctx.font = `${Math.floor(Math.min(W * 0.033, H * 0.03))}px monospace`;
     ctx.fillText('Your light is your life. Embers refuel it.', W / 2, H * 0.45);
     ctx.fillText('Swipe/arrows move · tap/space wait · F flare', W / 2, H * 0.5);
+    ctx.fillText('The ? button (or H) in a run explains everything on screen.', W / 2, H * 0.54);
     if (best) ctx.fillText(`Best score ${best}`, W / 2, H * 0.58);
     ctx.fillStyle = '#ffb347'; ctx.fillText('Tap or press any key to begin', W / 2, H * 0.68);
     ctx.fillStyle = '#9fd3ff'; ctx.fillText(`Daily run ${dailyKey(...todayParts())}: press D or tap here` + (dailyBest ? ` (best ${dailyBest})` : ''), W / 2, H * 0.82);
@@ -210,7 +207,9 @@ const KEYS = {
 };
 addEventListener('keydown', (e) => {
   if (title) { startMode(e.key === 'd' || e.key === 'D'); return; }
+  if (help) { help = false; e.preventDefault(); draw(); return; }
   if (game.over) { restart(); return; }
+  if (e.key === '?' || e.key === 'h' || e.key === 'H') { openHelp(); e.preventDefault(); return; }
   if (game.offer) { const i = +e.key - 1; if (i >= 0 && i < game.offer.length) doAct({ type: 'relic', index: i }); return; }
   if (e.key === ' ' || e.key === '.') { doAct({ type: 'wait' }); e.preventDefault(); return; }
   if (e.key === 'f' || e.key === 'F') { doAct({ type: 'flare' }); e.preventDefault(); return; }
@@ -227,6 +226,7 @@ canvas.addEventListener('pointerup', (e) => {
   const dx = e.clientX - t0.x, dy = e.clientY - t0.y;
   t0 = null;
   if (title) { const rr = canvas.getBoundingClientRect(); startMode((e.clientY - rr.top) / rr.height > 0.75); return; }
+  if (help) { help = false; draw(); return; }
   if (game.over) { restart(); return; }
   const r = canvas.getBoundingClientRect(), k = canvas.width / r.width;
   const px = (e.clientX - r.left) * k, py = (e.clientY - r.top) * k;
@@ -236,6 +236,7 @@ canvas.addEventListener('pointerup', (e) => {
     const b = btns.find(inside);
     if (b && b.id === 'flare') { doAct({ type: 'flare' }); return; }
     if (b && b.id === 'lunge') { lungeArmed = !lungeArmed; draw(); return; }
+    if (b && b.id === 'help') { openHelp(); return; }
     doAct({ type: 'wait' }); return;
   }
   const type = lungeArmed ? 'lunge' : 'move';
