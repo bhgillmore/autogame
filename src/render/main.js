@@ -1,4 +1,5 @@
 import { newGame, act, MAX_LIGHT } from '../core/game.js';
+import { dailySeed, dailyKey } from '../core/daily.js';
 import { WALL, STAIRS } from '../core/gen.js';
 import { RELICS } from '../core/relics.js';
 
@@ -14,9 +15,17 @@ let parts = []; // particles in tile coords {x,y,vx,vy,life,max}
 let clock = 0; // seconds, renderer-only (flicker/particles; core stays deterministic)
 try { best = +localStorage.getItem('lanternfall.best') || 0; } catch (e) { /* storage unavailable */ }
 function saveBest() {
+  if (daily && game.score > dailyBest) { dailyBest = game.score; try { localStorage.setItem('lanternfall.daily.' + dailyKey(...todayParts()), String(dailyBest)); } catch (e) { /* ignore */ } }
   if (game.score > best) { best = game.score; try { localStorage.setItem('lanternfall.best', String(best)); } catch (e) { /* ignore */ } }
 }
-let game = newGame((Date.now() >>> 0) % 100000 + 1);
+let daily = false;
+function todayParts() { const n = new Date(); return [n.getFullYear(), n.getMonth() + 1, n.getDate()]; }
+function freshGame() { return newGame(daily ? dailySeed(...todayParts()) : (Date.now() >>> 0) % 100000 + 1); }
+let game = freshGame();
+let dailyBest = 0;
+function loadDailyBest() { dailyBest = 0; try { dailyBest = +localStorage.getItem('lanternfall.daily.' + dailyKey(...todayParts())) || 0; } catch (e) { /* ignore */ } }
+function startMode(isDaily) { daily = isDaily; loadDailyBest(); game = freshGame(); title = false; draw(); }
+loadDailyBest();
 
 function resize() {
   const dpr = window.devicePixelRatio || 1;
@@ -144,6 +153,7 @@ function draw() {
     ctx.fillText('Swipe/arrows move · tap/space wait · F flare', W / 2, H * 0.5);
     if (best) ctx.fillText(`Best score ${best}`, W / 2, H * 0.58);
     ctx.fillStyle = '#ffb347'; ctx.fillText('Tap or press any key to begin', W / 2, H * 0.68);
+    ctx.fillStyle = '#9fd3ff'; ctx.fillText(`Daily run ${dailyKey(...todayParts())}: press D or tap here` + (dailyBest ? ` (best ${dailyBest})` : ''), W / 2, H * 0.82);
     ctx.textAlign = 'left';
     return;
   }
@@ -160,7 +170,7 @@ function draw() {
   }
 }
 
-function restart() { game = newGame((Date.now() >>> 0) % 100000 + 1); draw(); }
+function restart() { game = freshGame(); draw(); }
 function burst(x, y, n) {
   for (let i = 0; i < n; i++) {
     const a = (i / n) * 6.283 + clock, sp = 1.2 + (i % 3) * 0.5;
@@ -198,7 +208,7 @@ const KEYS = {
   ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0],
 };
 addEventListener('keydown', (e) => {
-  if (title) { title = false; draw(); return; }
+  if (title) { startMode(e.key === 'd' || e.key === 'D'); return; }
   if (game.over) { restart(); return; }
   if (game.offer) { const i = +e.key - 1; if (i >= 0 && i < game.offer.length) doAct({ type: 'relic', index: i }); return; }
   if (e.key === ' ' || e.key === '.') { doAct({ type: 'wait' }); e.preventDefault(); return; }
@@ -215,7 +225,7 @@ canvas.addEventListener('pointerup', (e) => {
   if (!t0) return;
   const dx = e.clientX - t0.x, dy = e.clientY - t0.y;
   t0 = null;
-  if (title) { title = false; draw(); return; }
+  if (title) { const rr = canvas.getBoundingClientRect(); startMode((e.clientY - rr.top) / rr.height > 0.75); return; }
   if (game.over) { restart(); return; }
   const r = canvas.getBoundingClientRect(), k = canvas.width / r.width;
   const px = (e.clientX - r.left) * k, py = (e.clientY - r.top) * k;

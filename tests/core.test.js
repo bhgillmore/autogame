@@ -261,3 +261,17 @@ test('slow burn halves drain, glass lantern widens sight, magnet pulls embers', 
 });
 
 test('relic table is well formed', () => { assert.equal(Object.keys(RELICS).length, 3); });
+
+import { dailySeed, dailyKey } from '../src/core/daily.js';
+test('dailySeed is deterministic, in range, and varies by day', () => {
+  assert.equal(dailySeed(2026, 12, 23), dailySeed(2026, 12, 23));
+  const s = new Set();
+  for (let d = 1; d <= 28; d++) { const v = dailySeed(2026, 12, d); assert.ok(v >= 1 && v <= 99999); s.add(v); }
+  assert.ok(s.size >= 27);
+  assert.equal(dailyKey(2026, 1, 5), '2026-01-05');
+});
+test('daily seed produces identical games', () => {
+  const a = newGame(dailySeed(2026, 12, 23)), b = newGame(dailySeed(2026, 12, 23));
+  assert.deepEqual(a.floor.start, b.floor.start);
+  assert.equal(a.monsters.length, b.monsters.length);
+});

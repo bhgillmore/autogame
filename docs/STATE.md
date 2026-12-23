@@ -1,6 +1,6 @@
 # STATE (read this first; update it last)
 
-**Last updated:** 2026-12-22 (autonomous run, M6)
+**Last updated:** 2026-12-23 (autonomous run, Later: daily seed)
 **Current milestone:** M6 done (1000-seed bot balance, README). All roadmap milestones complete. Next: see 'Later' items in ROADMAP.md.
 **Playable:** `index.html` (GitHub Pages). Arrows/WASD/swipe to move, space/tap to wait.
 
@@ -33,8 +33,11 @@
 ## Done in M6
 - Ran bot over 1000 seeds: baseline median 6, avg 6.35, 333/1000 died at depth 5. Tried BOSS_ARRIVAL_LIGHT 45 (no effect), Warden wake light 20 (depth-5 deaths 333->249, avg 6.62) and 12 (170, avg 6.82, but Warden then almost never wakes). Chose 20. README written. 23 tests pass.
 
+## Done in Later: daily seed
+- `src/core/daily.js` (`dailySeed`, `dailyKey`, pure). Title: press D or tap lower quarter = daily run (same seed all day, local date); any other input = random run. Restart repeats the mode. Daily best saved per date in localStorage. 25 tests pass; headless Chromium smoke OK (no JS errors), not eyeballed.
+
 ## Next task
-Pick from ROADMAP 'Later': daily seed, more enemy types, biomes. Possibly view the Pages build screenshot-wise (renderer never eyeballed). Optional WebAudio skipped.
+Pick from ROADMAP 'Later': more enemy types, biomes. Possibly view the Pages build screenshot-wise (renderer never eyeballed). Optional WebAudio skipped.
 
 ## Milestone commits
 - M1: see `git log --grep 'MILESTONE M1'`
@@ -67,3 +70,4 @@ Pick from ROADMAP 'Later': daily seed, more enemy types, biomes. Possibly view t
 - 2026-12-22 M5 part 2 (~8 tool calls). Flicker + particles; smoke-tested headless, screenshot not eyeballed.
 
 - 2026-12-22 M6 (~12 tool calls). Balance (Warden wake 30->20) + README.
+- 2026-12-23 Daily seed (~10 tool calls). Date uses player's local time, so the seed rolls over at local midnight.
