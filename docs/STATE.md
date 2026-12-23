@@ -36,8 +36,11 @@
 ## Done in Later: daily seed
 - `src/core/daily.js` (`dailySeed`, `dailyKey`, pure). Title: press D or tap lower quarter = daily run (same seed all day, local date); any other input = random run. Restart repeats the mode. Daily best saved per date in localStorage. 25 tests pass; headless Chromium smoke OK (no JS errors), not eyeballed.
 
+## Done in Later: Leech
+- New enemy `leech` (`src/core/monsters.js`): depth 3+, count min(depth-2,2), 1 hp, moves only on odd turns, once adjacent it clings and drains 2 light EVERY turn (not consumed; bump to kill, -2 light). Green ellipse in renderer (not eyeballed). Bot doesn't hunt leeches, so bot avg depth fell 6.62->6.09 (200 seeds); left as is, humans can kill them. 26 tests pass.
+
 ## Next task
-Pick from ROADMAP 'Later': more enemy types, biomes. Possibly view the Pages build screenshot-wise (renderer never eyeballed). Optional WebAudio skipped.
+Pick from ROADMAP 'Later': biomes (flooded, crystal, fungal); maybe teach bot to bump adjacent leeches. Possibly view the Pages build screenshot-wise (renderer never eyeballed). Optional WebAudio skipped.
 
 ## Milestone commits
 - M1: see `git log --grep 'MILESTONE M1'`
@@ -71,3 +74,4 @@ Pick from ROADMAP 'Later': more enemy types, biomes. Possibly view the Pages bui
 
 - 2026-12-22 M6 (~12 tool calls). Balance (Warden wake 30->20) + README.
 - 2026-12-23 Daily seed (~10 tool calls). Date uses player's local time, so the seed rolls over at local midnight.
+- 2026-12-23 Leech (~10 tool calls). Renderer shape unverified visually.

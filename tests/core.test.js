@@ -275,3 +275,17 @@ test('daily seed produces identical games', () => {
   assert.deepEqual(a.floor.start, b.floor.start);
   assert.equal(a.monsters.length, b.monsters.length);
 });
+
+import { spawnMonsters as _sp2, monsterTurn as _mt2, LEECH, LEECH_DRAIN } from '../src/core/monsters.js';
+test('leech: spawns from depth 3, clings and drains each turn without being consumed', () => {
+  const rng = _rng(7), floor = _gen(rng, 3);
+  assert.ok(_sp2(floor, 3, _rng(7)).some(m => m.type === LEECH));
+  assert.ok(!_sp2(floor, 2, _rng(7)).some(m => m.type === LEECH));
+  const g = _ng(11);
+  const p = g.player;
+  g.monsters = [{ type: LEECH, x: p.x, y: p.y + 1, hp: 1 }];
+  g.turn = 2; const l0 = g.light;
+  _mt2(g); _mt2(g);
+  assert.equal(g.light, l0 - 2 * LEECH_DRAIN);
+  assert.equal(g.monsters.length, 1);
+});

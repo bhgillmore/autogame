@@ -1,7 +1,8 @@
 import { isWalkable, STAIRS } from './gen.js';
 import { has, GLASS_EXTRA_HIT } from './relics.js';
 
-export const DRIP = 'drip', MOTH = 'moth', HOLLOW = 'hollow', WARDEN = 'warden';
+export const DRIP = 'drip', MOTH = 'moth', HOLLOW = 'hollow', WARDEN = 'warden', LEECH = 'leech';
+export const LEECH_DRAIN = 2;   // light lost per turn while a Leech clings (it is not consumed; bump it to kill)
 export const HOLLOW_DOUSE = 8, WARDEN_HIT = 12, WARDEN_WAKE_LIGHT = 20, WARDEN_REST = 2;
 export const DRIP_DOUSE = 6;   // light lost when a Drip reaches you
 export const MOTH_STEAL = 5;   // light stolen by a Moth on contact
@@ -27,6 +28,7 @@ export function spawnMonsters(floor, depth, rng) {
   };
   place(DRIP, drips); place(MOTH, moths);
   if (depth >= 4) place(HOLLOW, Math.min(depth - 3, 4));
+  if (depth >= 3) place(LEECH, Math.min(depth - 2, 2));
   if (depth % 5 === 0) {
     place(WARDEN, 1);
     const w = out[out.length - 1]; w.hp = 3; w.asleep = true;
@@ -70,6 +72,11 @@ export function monsterTurn(g) {
       if (Math.abs(m.x - p.x) + Math.abs(m.y - p.y) <= 1) {
         g.light -= hit(g, HOLLOW_DOUSE); dead.add(m); g.log.push('A hollow drains you.');
       }
+    } else if (m.type === LEECH) {
+      // slow: moves only on odd turns, but once adjacent it clings and drains every turn
+      const adj = Math.abs(m.x - p.x) + Math.abs(m.y - p.y) <= 1;
+      if (!adj && g.turn % 2 === 1) stepToward(g, m, p.x, p.y);
+      if (Math.abs(m.x - p.x) + Math.abs(m.y - p.y) <= 1) { g.light -= hit(g, LEECH_DRAIN); g.log.push('A leech drinks your light.'); }
     } else if (m.type === WARDEN) {
       stepToward(g, m, p.x, p.y);
       if (Math.abs(m.x - p.x) + Math.abs(m.y - p.y) <= 1) {
