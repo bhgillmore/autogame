@@ -1,6 +1,6 @@
 # STATE (read this first; update it last)
 
-**Last updated:** 2026-12-24 (autonomous run, touch D-pad)
+**Last updated:** 2026-12-24 (autonomous run, bot leech bump)
 **Current milestone:** M6 done (1000-seed bot balance, README). All roadmap milestones complete. Next: see 'Later' items in ROADMAP.md.
 **Playable:** `index.html` (GitHub Pages). Arrows/WASD/swipe to move, space/tap to wait.
 
@@ -45,8 +45,11 @@
 ## Done: touch D-pad (Ben feedback)
 - Renderer-only. On coarse-pointer devices: D-pad + WAIT bottom-right, ?/FLARE/LUNGE bottom-left, map viewport shrinks (portrait: bottom strip; landscape: side columns). Hold-to-repeat 260ms/140ms. Verified with headless Chromium touch emulation at 430x900 and 900x430, screenshots looked right, no JS errors. Not tried on a real device. Left-handed mirror skipped. 26 tests pass.
 
+## Done: bot bumps adjacent leeches
+- `tools/bot.js` `decide` (now exported) kills an adjacent leech before pathing. Bot 200 seeds: avg 6.09->6.21; 1000 seeds: avg 6.06, median 6. Core untouched. 27 tests pass.
+
 ## Next task
-Feedback queue is empty. Pick from ROADMAP 'Later': biomes (flooded, crystal, fungal); maybe teach bot to bump adjacent leeches. Possibly view the Pages build screenshot-wise (renderer never eyeballed). Optional WebAudio skipped.
+Feedback queue is empty. Pick from ROADMAP 'Later': biomes (flooded, crystal, fungal); (bot leech bump done). Possibly view the Pages build screenshot-wise (renderer never eyeballed). Optional WebAudio skipped.
 
 ## Milestone commits
 - M1: see `git log --grep 'MILESTONE M1'`
@@ -82,3 +85,4 @@ Feedback queue is empty. Pick from ROADMAP 'Later': biomes (flooded, crystal, fu
 - 2026-12-23 Daily seed (~10 tool calls). Date uses player's local time, so the seed rolls over at local midnight.
 - 2026-12-23 Leech (~10 tool calls). Renderer shape unverified visually.
 - 2026-12-24 Touch D-pad (~8 tool calls). Verified via screenshots in both orientations.
+- 2026-12-24 Bot leech bump (~10 tool calls). Tools-only change.

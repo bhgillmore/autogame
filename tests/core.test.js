@@ -289,3 +289,10 @@ test('leech: spawns from depth 3, clings and drains each turn without being cons
   assert.equal(g.light, l0 - 2 * LEECH_DRAIN);
   assert.equal(g.monsters.length, 1);
 });
+
+test('bot kills an adjacent leech instead of walking away', async () => {
+  const { decide } = await import('../tools/bot.js');
+  const g = newGame(1);
+  g.monsters = [{ type: 'leech', x: g.player.x + 1, y: g.player.y, hp: 1 }];
+  assert.deepEqual(decide(g), { type: 'move', dx: 1, dy: 0 });
+});
