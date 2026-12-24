@@ -1,6 +1,6 @@
 # STATE (read this first; update it last)
 
-**Last updated:** 2026-12-23 (autonomous run, Later: daily seed)
+**Last updated:** 2026-12-24 (autonomous run, touch D-pad)
 **Current milestone:** M6 done (1000-seed bot balance, README). All roadmap milestones complete. Next: see 'Later' items in ROADMAP.md.
 **Playable:** `index.html` (GitHub Pages). Arrows/WASD/swipe to move, space/tap to wait.
 
@@ -42,9 +42,11 @@
 ## Done: legend / help overlay (Ben feedback)
 - `src/render/legend.js` holds shared glyph drawing (`drawMonster`, `drawPlayer`, `drawEmber`) and the `LEGEND` rows + `drawHelp`. Help opens on first run, via `?` button or `?`/`H` key; no turn spent. Checked in headless Chromium at 430x900 and 1280x720 (screenshots looked good, no JS errors). RULE: any new enemy/pickup/mechanic needs a LEGEND row.
 
+## Done: touch D-pad (Ben feedback)
+- Renderer-only. On coarse-pointer devices: D-pad + WAIT bottom-right, ?/FLARE/LUNGE bottom-left, map viewport shrinks (portrait: bottom strip; landscape: side columns). Hold-to-repeat 260ms/140ms. Verified with headless Chromium touch emulation at 430x900 and 900x430, screenshots looked right, no JS errors. Not tried on a real device. Left-handed mirror skipped. 26 tests pass.
+
 ## Next task
-First: handle `docs/FEEDBACK.md` OPEN entry (mobile D-pad with design notes). Then:
-Pick from ROADMAP 'Later': biomes (flooded, crystal, fungal); maybe teach bot to bump adjacent leeches. Possibly view the Pages build screenshot-wise (renderer never eyeballed). Optional WebAudio skipped.
+Feedback queue is empty. Pick from ROADMAP 'Later': biomes (flooded, crystal, fungal); maybe teach bot to bump adjacent leeches. Possibly view the Pages build screenshot-wise (renderer never eyeballed). Optional WebAudio skipped.
 
 ## Milestone commits
 - M1: see `git log --grep 'MILESTONE M1'`
@@ -79,3 +81,4 @@ Pick from ROADMAP 'Later': biomes (flooded, crystal, fungal); maybe teach bot to
 - 2026-12-22 M6 (~12 tool calls). Balance (Warden wake 30->20) + README.
 - 2026-12-23 Daily seed (~10 tool calls). Date uses player's local time, so the seed rolls over at local midnight.
 - 2026-12-23 Leech (~10 tool calls). Renderer shape unverified visually.
+- 2026-12-24 Touch D-pad (~8 tool calls). Verified via screenshots in both orientations.

@@ -10,7 +10,7 @@ Added a help overlay (`src/render/legend.js`). Opens automatically on the first 
 same draw functions as the game, so they cannot drift. IF YOU ADD A NEW ENEMY, PICKUP OR MECHANIC,
 ADD A ROW TO `LEGEND` in `src/render/legend.js` (and make sure its text fits in about 80 characters).
 
-## [OPEN] 2026-12-23 On-screen directional buttons for mobile (swiping makes the thumb sore)
+## [DONE this commit] 2026-12-23 On-screen directional buttons for mobile (swiping makes the thumb sore)
 Evaluation: agreed, this is a real ergonomics problem, since every move is a swipe. Keep swipe working
 for people who like it, and add a D-pad. Design (decide details yourself, log in DECISIONS.md):
 - Show the D-pad only on touch devices: `matchMedia('(pointer: coarse)').matches`. Desktop keeps keys.
@@ -27,3 +27,5 @@ for people who like it, and add a D-pad. Design (decide details yourself, log in
 - Optional: left-handed mirror toggle stored in localStorage (try/catch). Skip if it costs much.
 - Verify with headless Chromium touch emulation at ~430x900 and ~900x430 (landscape), check screenshots,
   and confirm no JS errors. Core logic is unaffected, so `npm test` should stay green.
+
+Handled: D-pad built as designed (see DECISIONS.md 2026-12-24). Left-handed mirror toggle skipped.

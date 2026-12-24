@@ -7,6 +7,9 @@ import { drawMonster, drawPlayer, drawEmber, drawHelp } from './legend.js';
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
 let lungeArmed = false;
+// Touch devices get an on-screen D-pad (decision logged in DECISIONS.md). Override for testing: ?touch=1 / ?touch=0.
+const touchQ = new URLSearchParams(location.search).get('touch');
+const TOUCH = touchQ === '1' ? true : touchQ === '0' ? false : !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
 let cards = [];
 let btns = []; // touch buttons {id,x,y,w,h}, canvas px
 let title = true;
@@ -45,22 +48,28 @@ function draw() {
   ctx.fillStyle = '#07060a';
   ctx.fillRect(0, 0, W, H);
   const hud = Math.floor(Math.min(H * 0.1, W * 0.16));
-  const mapH = H - hud;
+  // Map viewport. With the touch D-pad it shrinks so buttons never cover the tiles around the player.
+  const cbs = Math.floor(Math.min(W, H) * 0.15), cpad = Math.floor(cbs * 0.2);
+  let mapX = 0, mapW = W, mapH = H - hud;
+  if (TOUCH) {
+    if (W < H) mapH = H - hud - (3 * cbs + 2 * cpad);
+    else { mapX = cbs + 2 * cpad; mapW = W - mapX - (3 * cbs + 2 * cpad); }
+  }
   // Zoomed camera: ~15 tiles across the shorter screen edge, following the player.
-  const ts = Math.max(8, Math.floor(Math.min(W, mapH) / 15));
-  const viewCols = Math.floor(W / ts), viewRows = Math.floor(mapH / ts);
+  const ts = Math.max(8, Math.floor(Math.min(mapW, mapH) / 15));
+  const viewCols = Math.floor(mapW / ts), viewRows = Math.floor(mapH / ts);
   const pl = g.player;
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const cx0 = viewCols >= f.w ? 0 : clamp(pl.x - (viewCols >> 1), 0, f.w - viewCols);
   const cy0 = viewRows >= f.h ? 0 : clamp(pl.y - (viewRows >> 1), 0, f.h - viewRows);
   const shownCols = Math.min(viewCols, f.w), shownRows = Math.min(viewRows, f.h);
-  const ox = Math.floor((W - shownCols * ts) / 2) - cx0 * ts;
+  const ox = mapX + Math.floor((mapW - shownCols * ts) / 2) - cx0 * ts;
   const oy = hud + Math.floor((mapH - shownRows * ts) / 2) - cy0 * ts;
   // Flicker: gentle always, jittery when the light runs low.
   const low = 1 - Math.min(1, g.light / 40);
   const flick = 1 + Math.sin(clock * 9) * 0.03 + Math.sin(clock * 23.7) * (0.02 + 0.07 * low);
   ctx.save();
-  ctx.beginPath(); ctx.rect(0, hud, W, mapH); ctx.clip();
+  ctx.beginPath(); ctx.rect(mapX, hud, mapW, mapH); ctx.clip();
   if (shake > 0) ctx.translate(Math.sin(shake * 7) * shake * 0.6 * (W / 400), Math.cos(shake * 5) * shake * 0.6 * (W / 400));
   for (let y = cy0; y < Math.min(f.h, cy0 + shownRows + 1); y++) for (let x = cx0; x < Math.min(f.w, cx0 + shownCols + 1); x++) {
     const i = y * f.w + x;
@@ -90,7 +99,7 @@ function draw() {
   }
   drawPlayer(ctx, ox + (pl.x + 0.5) * ts, oy + (pl.y + 0.5) * ts, ts);
   ctx.restore();
-  if (shake > 0) { ctx.fillStyle = `rgba(200,30,30,${shake * 0.03})`; ctx.fillRect(0, hud, W, mapH); }
+  if (shake > 0) { ctx.fillStyle = `rgba(200,30,30,${shake * 0.03})`; ctx.fillRect(mapX, hud, mapW, mapH); }
   // HUD: full-width light bar on top, one line of text beneath, sized to fit.
   const bx = W * 0.04, bw = W * 0.92, bh = hud * 0.26, by = hud * 0.14;
   ctx.fillStyle = '#2a2433'; ctx.fillRect(bx, by, bw, bh);
@@ -102,18 +111,36 @@ function draw() {
   ctx.fillStyle = '#e8dfc8';
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   ctx.fillText(line, bx, hud * 0.68);
-  // Touch buttons (bottom corners): Flare, Lunge (arm, then swipe).
-  const bs = Math.floor(Math.min(W, H) * 0.14), pad = Math.floor(bs * 0.2);
+  // Buttons. Touch: D-pad bottom-right, FLARE/LUNGE/? bottom-left. Otherwise: small corner buttons over the map.
+  const bs = TOUCH ? cbs : Math.floor(Math.min(W, H) * 0.14), pad = Math.floor(bs * 0.2);
   const hs = Math.floor(bs * 0.6);
-  btns = [{ id: 'flare', x: pad, y: H - bs - pad, w: bs, h: bs }, { id: 'lunge', x: W - bs - pad, y: H - bs - pad, w: bs, h: bs }, { id: 'help', x: Math.floor((W - hs) / 2), y: H - bs - pad + Math.floor((bs - hs) / 2), w: hs, h: hs }];
+  if (TOUCH) {
+    const x0 = W - 3 * bs - pad, y0 = H - 3 * bs - pad;
+    btns = [
+      { id: 'up', x: x0 + bs, y: y0, w: bs, h: bs, dx: 0, dy: -1 }, { id: 'left', x: x0, y: y0 + bs, w: bs, h: bs, dx: -1, dy: 0 },
+      { id: 'wait', x: x0 + bs, y: y0 + bs, w: bs, h: bs }, { id: 'right', x: x0 + 2 * bs, y: y0 + bs, w: bs, h: bs, dx: 1, dy: 0 },
+      { id: 'down', x: x0 + bs, y: y0 + 2 * bs, w: bs, h: bs, dx: 0, dy: 1 },
+      { id: 'flare', x: pad, y: y0 + bs, w: bs, h: bs }, { id: 'lunge', x: pad, y: y0 + 2 * bs, w: bs, h: bs },
+      { id: 'help', x: pad + Math.floor((bs - hs) / 2), y: y0 + Math.floor((bs - hs) / 2), w: hs, h: hs },
+    ];
+  } else {
+    btns = [{ id: 'flare', x: pad, y: H - bs - pad, w: bs, h: bs }, { id: 'lunge', x: W - bs - pad, y: H - bs - pad, w: bs, h: bs }, { id: 'help', x: Math.floor((W - hs) / 2), y: H - bs - pad + Math.floor((bs - hs) / 2), w: hs, h: hs }];
+  }
   for (const b of btns) {
     const on = b.id === 'lunge' && lungeArmed;
+    const ins = TOUCH ? Math.max(2, pad >> 2) : 0;
     ctx.fillStyle = on ? 'rgba(255,179,71,0.85)' : 'rgba(42,36,51,0.7)';
-    ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.fillRect(b.x + ins, b.y + ins, b.w - 2 * ins, b.h - 2 * ins);
     ctx.fillStyle = on ? '#07060a' : '#e8dfc8'; ctx.textAlign = 'center';
     ctx.font = `${Math.floor(bs * 0.26)}px monospace`;
-    if (b.id === 'help') { ctx.font = `${Math.floor(b.h * 0.6)}px monospace`; ctx.fillText('?', b.x + b.w / 2, b.y + b.h / 2); }
-    else ctx.fillText(b.id === 'flare' ? 'FLARE' : 'LUNGE', b.x + b.w / 2, b.y + b.h / 2);
+    if (b.dx !== undefined) {
+      const cx = b.x + b.w / 2, cy = b.y + b.h / 2, r = b.w * 0.22;
+      ctx.beginPath();
+      if (b.dx === 0) { ctx.moveTo(cx, cy + b.dy * r); ctx.lineTo(cx - r, cy - b.dy * r); ctx.lineTo(cx + r, cy - b.dy * r); }
+      else { ctx.moveTo(cx + b.dx * r, cy); ctx.lineTo(cx - b.dx * r, cy - r); ctx.lineTo(cx - b.dx * r, cy + r); }
+      ctx.closePath(); ctx.fill();
+    } else if (b.id === 'help') { ctx.font = `${Math.floor(b.h * 0.6)}px monospace`; ctx.fillText('?', b.x + b.w / 2, b.y + b.h / 2); }
+    else ctx.fillText(b.id === 'flare' ? 'FLARE' : b.id === 'lunge' ? 'LUNGE' : 'WAIT', b.x + b.w / 2, b.y + b.h / 2);
     ctx.textAlign = 'left';
   }
   if (g.relics.length) {
@@ -220,7 +247,26 @@ addEventListener('keydown', (e) => {
 
 // Touch: swipe to move, tap to wait.
 let t0 = null;
-canvas.addEventListener('pointerdown', (e) => { t0 = { x: e.clientX, y: e.clientY }; });
+let rep = null; // hold-to-repeat timers for D-pad
+function stopRepeat() { if (rep) { clearTimeout(rep.t); clearInterval(rep.i); rep = null; } }
+function canPlay() { return !title && !help && !game.over && !game.offer; }
+function canvasPt(e) { const r = canvas.getBoundingClientRect(), k = canvas.width / r.width; return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k }; }
+function dpadAct(b) { doAct({ type: lungeArmed ? 'lunge' : 'move', dx: b.dx, dy: b.dy }); }
+canvas.addEventListener('pointerdown', (e) => {
+  if (TOUCH && canPlay()) {
+    const p = canvasPt(e);
+    const b = btns.find(q => q.dx !== undefined && p.x >= q.x && p.x <= q.x + q.w && p.y >= q.y && p.y <= q.y + q.h);
+    if (b) {
+      e.preventDefault(); stopRepeat(); t0 = null;
+      const hold = !lungeArmed; // an armed lunge is one-shot
+      dpadAct(b);
+      if (hold) rep = { t: setTimeout(() => { rep.i = setInterval(() => { if (!canPlay()) stopRepeat(); else dpadAct(b); }, 140); }, 260) };
+      return;
+    }
+  }
+  t0 = { x: e.clientX, y: e.clientY };
+});
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) canvas.addEventListener(ev, stopRepeat);
 canvas.addEventListener('pointerup', (e) => {
   if (!t0) return;
   const dx = e.clientX - t0.x, dy = e.clientY - t0.y;
@@ -237,6 +283,8 @@ canvas.addEventListener('pointerup', (e) => {
     if (b && b.id === 'flare') { doAct({ type: 'flare' }); return; }
     if (b && b.id === 'lunge') { lungeArmed = !lungeArmed; draw(); return; }
     if (b && b.id === 'help') { openHelp(); return; }
+    if (b && b.id === 'wait') { doAct({ type: 'wait' }); return; }
+    if (b) return; // a tap on any button never also counts as a wait
     doAct({ type: 'wait' }); return;
   }
   const type = lungeArmed ? 'lunge' : 'move';
