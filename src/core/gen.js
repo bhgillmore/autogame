@@ -1,6 +1,7 @@
 import { makeRng } from './rng.js';
 
-export const WALL = 0, FLOOR = 1, STAIRS = 2;
+export const WALL = 0, FLOOR = 1, STAIRS = 2, WATER = 3;
+export const isFlooded = depth => depth % 4 === 3;   // biome: depths 3, 7, 11...
 export const W = 40, H = 28;
 
 // Rooms-and-corridors floor generator. Deterministic for (seed, depth).
@@ -46,7 +47,12 @@ export function generateFloor(seed, depth) {
     const idx = rng.int(0, floorCells.length - 1);
     embers.push(floorCells.splice(idx, 1)[0]);
   }
-  return { w: W, h: H, tiles, start, stairs, embers, rooms };
+  // Flooded biome: ~30% of plain floor becomes shallow water (walkable, costs extra light to wade).
+  // Done after embers so ember placement is identical to a dry floor.
+  const flooded = isFlooded(depth);
+  if (flooded) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++)
+    if (tiles[y * W + x] === FLOOR && !(x === start.x && y === start.y) && rng.next() < 0.3) tiles[y * W + x] = WATER;
+  return { w: W, h: H, tiles, start, stairs, embers, rooms, flooded };
 }
 
 export function isWalkable(floor, x, y) {

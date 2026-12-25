@@ -34,6 +34,7 @@ function drawIcon(ctx, icon, cx, cy, s) {
   else if (icon === 'ember') drawEmber(ctx, cx, cy, s);
   else if (icon === 'stairs') swatch(ctx, cx, cy, s, 'rgb(120,200,220)');
   else if (icon === 'floor') swatch(ctx, cx, cy, s, 'rgb(120,95,70)');
+  else if (icon === 'water') swatch(ctx, cx, cy, s, 'rgb(40,85,150)');
   else if (icon === 'wall') swatch(ctx, cx, cy, s, 'rgb(50,42,58)');
   else if (icon === 'memory') swatch(ctx, cx, cy, s, 'rgb(30,24,18)');
   else if (icon === 'warden') drawMonster(ctx, 'warden', cx, cy, s * 0.75, false);
@@ -51,6 +52,7 @@ export const LEGEND = [
   { icon: 'ember', name: 'Ember', text: 'Walk over it: +20 light.' },
   { icon: 'stairs', name: 'Stairs', text: 'Cyan tile. Descend for +10 light. Deeper is harder.' },
   { icon: 'floor', name: 'Floor and walls', text: 'Brown floor, purple walls. Very dim tiles are remembered, not in view.' },
+  { icon: 'water', name: 'Water', text: 'Blue tile on flooded floors (depth 3, 7, 11...). Wading costs 1 extra light per step.' },
   { icon: 'drip', name: 'Drip', text: 'Blue circle. Creeps toward you only unseen; freezes in light. -6 on contact.' },
   { icon: 'moth', name: 'Moth', text: 'Pale triangle. Drawn to your light. Steals 5 light on contact.' },
   { icon: 'leech', name: 'Leech', text: 'Green oval, depth 3+. Clings and drains 2 light per turn. Bump it to kill.' },

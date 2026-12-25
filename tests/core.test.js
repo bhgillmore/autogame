@@ -296,3 +296,20 @@ test('bot kills an adjacent leech instead of walking away', async () => {
   g.monsters = [{ type: 'leech', x: g.player.x + 1, y: g.player.y, hp: 1 }];
   assert.deepEqual(decide(g), { type: 'move', dx: 1, dy: 0 });
 });
+
+test('flooded floors (depth 3,7) have water, stay reachable, wading costs 1 extra light', async () => {
+  const { WATER, isFlooded } = await import('../src/core/gen.js');
+  assert.ok(isFlooded(3) && isFlooded(7) && !isFlooded(4));
+  const f = generateFloor(5, 3);
+  assert.ok(f.tiles.some(t => t === WATER));
+  assert.ok(!generateFloor(5, 4).tiles.some(t => t === WATER));
+  const g = newGame(5); g.floor = f; g.monsters = []; g.embers = [];
+  g.player = { x: 0, y: 0 };
+  let found = null;
+  for (let y = 0; y < f.h && !found; y++) for (let x = 1; x < f.w; x++)
+    if (f.tiles[y * f.w + x] === WATER && f.tiles[y * f.w + x - 1] !== 0) { found = { x, y }; break; }
+  g.player = { x: found.x - 1, y: found.y };
+  g.visible = new Uint8Array(f.w * f.h); g.seen = new Uint8Array(f.w * f.h);
+  const l0 = g.light; act(g, { type: 'move', dx: 1, dy: 0 });
+  assert.equal(l0 - g.light, 2);
+});

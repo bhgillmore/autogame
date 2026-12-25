@@ -1,6 +1,6 @@
 import { newGame, act, MAX_LIGHT } from '../core/game.js';
 import { dailySeed, dailyKey } from '../core/daily.js';
-import { WALL, STAIRS } from '../core/gen.js';
+import { WALL, STAIRS, WATER } from '../core/gen.js';
 import { RELICS } from '../core/relics.js';
 import { drawMonster, drawPlayer, drawEmber, drawHelp } from './legend.js';
 
@@ -81,6 +81,7 @@ function draw() {
     else shade = 0.18;
     if (t === WALL) ctx.fillStyle = `rgb(${50 * shade | 0},${42 * shade | 0},${58 * shade | 0})`;
     else if (t === STAIRS) ctx.fillStyle = `rgb(${120 * shade | 0},${200 * shade | 0},${220 * shade | 0})`;
+    else if (t === WATER) ctx.fillStyle = `rgb(${40 * shade | 0},${85 * shade | 0},${150 * shade | 0})`;
     else ctx.fillStyle = `rgb(${120 * shade | 0},${95 * shade | 0},${70 * shade | 0})`;
     ctx.fillRect(ox + x * ts, oy + y * ts, ts - 1, ts - 1);
   }

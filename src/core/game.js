@@ -1,4 +1,4 @@
-import { generateFloor, isWalkable, STAIRS } from './gen.js';
+import { generateFloor, isWalkable, STAIRS, WATER } from './gen.js';
 import { makeRng } from './rng.js';
 import { spawnMonsters, monsterTurn, monsterAt, ATTACK_COST } from './monsters.js';
 import { has, makeOffer, MAGNET_RANGE, GLASS_SIGHT, GLASS_EXTRA_HIT } from './relics.js';
@@ -6,6 +6,7 @@ import { has, makeOffer, MAGNET_RANGE, GLASS_SIGHT, GLASS_EXTRA_HIT } from './re
 export const MAX_LIGHT = 100;
 export const EMBER_LIGHT = 20;
 export const STAIRS_LIGHT = 10, BOSS_ARRIVAL_LIGHT = 30;
+export const WADE_COST = 1;   // extra light per step onto a water tile (flooded floors)
 export const FLARE_COST = 20, FLARE_RADIUS = 8, LUNGE_COST = 5, STUN_TURNS = 2;
 
 export function sightRadius(light, g) { return 2 + Math.ceil(light / 20) + (g && has(g, 'glass') ? GLASS_SIGHT : 0); }
@@ -115,6 +116,7 @@ function stepOrAttack(g, dx, dy) {
     g.light -= ATTACK_COST + hitExtra(g); return;
   }
   g.player.x = nx; g.player.y = ny;
+  if (g.floor.tiles[ny * g.floor.w + nx] === WATER) g.light -= WADE_COST;
   const ei = g.embers.findIndex(e => e.x === nx && e.y === ny);
   if (ei >= 0) takeEmber(g, ei);
   if (g.floor.tiles[ny * g.floor.w + nx] === STAIRS) descend(g);

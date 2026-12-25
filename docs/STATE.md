@@ -1,6 +1,6 @@
 # STATE (read this first; update it last)
 
-**Last updated:** 2026-12-24 (autonomous run, bot leech bump)
+**Last updated:** 2026-12-25 (autonomous run, flooded biome)
 **Current milestone:** M6 done (1000-seed bot balance, README). All roadmap milestones complete. Next: see 'Later' items in ROADMAP.md.
 **Playable:** `index.html` (GitHub Pages). Arrows/WASD/swipe to move, space/tap to wait.
 
@@ -48,8 +48,11 @@
 ## Done: bot bumps adjacent leeches
 - `tools/bot.js` `decide` (now exported) kills an adjacent leech before pathing. Bot 200 seeds: avg 6.09->6.21; 1000 seeds: avg 6.06, median 6. Core untouched. 27 tests pass.
 
+## Done: flooded biome
+- Depths 3,7,11... (`isFlooded`) turn ~30% of plain floor into WATER tiles (walkable, -1 extra light per step onto water, `WADE_COST`). Placed after embers so ember layout is unchanged. Water drawn blue, LEGEND row added. Bot 200 seeds avg 6.21->5.79 (bot doesn't avoid water). 28 tests pass. Renderer colour not eyeballed.
+
 ## Next task
-Feedback queue is empty. Pick from ROADMAP 'Later': biomes (flooded, crystal, fungal); (bot leech bump done). Possibly view the Pages build screenshot-wise (renderer never eyeballed). Optional WebAudio skipped.
+Feedback queue is empty. Pick from ROADMAP 'Later': remaining biomes (crystal, fungal); possibly make bot path around water; eyeball the flooded floor in headless Chromium. Possibly view the Pages build screenshot-wise (renderer never eyeballed). Optional WebAudio skipped.
 
 ## Milestone commits
 - M1: see `git log --grep 'MILESTONE M1'`
@@ -86,3 +89,4 @@ Feedback queue is empty. Pick from ROADMAP 'Later': biomes (flooded, crystal, fu
 - 2026-12-23 Leech (~10 tool calls). Renderer shape unverified visually.
 - 2026-12-24 Touch D-pad (~8 tool calls). Verified via screenshots in both orientations.
 - 2026-12-24 Bot leech bump (~10 tool calls). Tools-only change.
+- 2026-12-25 Flooded biome (~8 tool calls). Core + tiny renderer/legend change.
