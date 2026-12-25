@@ -1,25 +1,30 @@
 // Headless bot playtest: node tools/bot.js [nSeeds=200] [maxTurns=3000]
 // Bot cheats (knows full floor) so it measures resource balance, not exploration skill.
 import { newGame, act, FLARE_COST } from '../src/core/game.js';
-import { isWalkable } from '../src/core/gen.js';
+import { isWalkable, WATER } from '../src/core/gen.js';
 import { monsterAt } from '../src/core/monsters.js';
 
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
-function bfs(g, goals) { // first step dx,dy toward nearest goal and its distance
+function bfs(g, goals) { // Dijkstra: first step dx,dy toward cheapest goal; water steps cost 2 (wade light). dist = cost
   const f = g.floor, key = (x, y) => y * f.w + x, want = new Set(goals.map(c => key(c.x, c.y)));
-  const prev = new Map([[key(g.player.x, g.player.y), null]]);
-  const q = [{ x: g.player.x, y: g.player.y }];
-  for (let i = 0; i < q.length; i++) {
-    const c = q[i];
-    if (want.has(key(c.x, c.y))) {
-      let k = key(c.x, c.y), n = 0, step = null;
-      while (prev.get(k)) { const p = prev.get(k); step = { dx: c.x - p.x, dy: c.y - p.y }; c.x = p.x; c.y = p.y; k = key(p.x, p.y); n++; }
-      return { ...step, dist: n };
+  const cost = new Map([[key(g.player.x, g.player.y), 0]]), prev = new Map([[key(g.player.x, g.player.y), null]]);
+  const open = [{ x: g.player.x, y: g.player.y, c: 0 }], done = new Set();
+  while (open.length) {
+    let bi = 0; for (let i = 1; i < open.length; i++) if (open[i].c < open[bi].c) bi = i;
+    const cur = open.splice(bi, 1)[0], ck = key(cur.x, cur.y);
+    if (done.has(ck)) continue;
+    done.add(ck);
+    if (want.has(ck)) {
+      let k = ck, x = cur.x, y = cur.y, step = null;
+      while (prev.get(k)) { const p = prev.get(k); step = { dx: x - p.x, dy: y - p.y }; x = p.x; y = p.y; k = key(x, y); }
+      return { ...step, dist: cur.c };
     }
     for (const [dx, dy] of DIRS) {
-      const x = c.x + dx, y = c.y + dy, k = key(x, y);
-      if (isWalkable(f, x, y) && !prev.has(k)) { prev.set(k, { x: c.x, y: c.y }); q.push({ x, y }); }
+      const x = cur.x + dx, y = cur.y + dy, k = key(x, y);
+      if (!isWalkable(f, x, y)) continue;
+      const c = cur.c + (f.tiles[k] === WATER ? 2 : 1);
+      if (!cost.has(k) || c < cost.get(k)) { cost.set(k, c); prev.set(k, { x: cur.x, y: cur.y }); open.push({ x, y, c }); }
     }
   }
   return null;

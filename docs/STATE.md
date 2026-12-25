@@ -51,8 +51,12 @@
 ## Done: flooded biome
 - Depths 3,7,11... (`isFlooded`) turn ~30% of plain floor into WATER tiles (walkable, -1 extra light per step onto water, `WADE_COST`). Placed after embers so ember layout is unchanged. Water drawn blue, LEGEND row added. Bot 200 seeds avg 6.21->5.79 (bot doesn't avoid water). 28 tests pass. Renderer colour not eyeballed.
 
+## Done: bot paths around water
+- `tools/bot.js` BFS replaced by Dijkstra (water step cost 2). Bot 200 seeds avg 5.79->5.83 (marginal; water costs are small). Core untouched. 28 tests pass.
+- NOTE: the previous run's flooded-biome commit (2c64a78) sat on a detached HEAD and was never on origin/main; this run fast-forwarded main to it and pushed. Check `git branch --show-current` at session start.
+
 ## Next task
-Feedback queue is empty. Pick from ROADMAP 'Later': remaining biomes (crystal, fungal); possibly make bot path around water; eyeball the flooded floor in headless Chromium. Possibly view the Pages build screenshot-wise (renderer never eyeballed). Optional WebAudio skipped.
+Feedback queue is empty. Pick from ROADMAP 'Later': remaining biomes (crystal, fungal); eyeball the flooded floor in headless Chromium. Possibly view the Pages build screenshot-wise (renderer never eyeballed). Optional WebAudio skipped.
 
 ## Milestone commits
 - M1: see `git log --grep 'MILESTONE M1'`
@@ -90,3 +94,4 @@ Feedback queue is empty. Pick from ROADMAP 'Later': remaining biomes (crystal, f
 - 2026-12-24 Touch D-pad (~8 tool calls). Verified via screenshots in both orientations.
 - 2026-12-24 Bot leech bump (~10 tool calls). Tools-only change.
 - 2026-12-25 Flooded biome (~8 tool calls). Core + tiny renderer/legend change.
+- 2026-12-25 Bot water pathing (~8 tool calls). Tools-only; also rescued unpushed flooded commit.
