@@ -1,6 +1,6 @@
 # STATE (read this first; update it last)
 
-**Last updated:** 2026-12-25 (autonomous run, flooded biome)
+**Last updated:** 2026-12-26 (autonomous run, fungal biome)
 **Current milestone:** M6 done (1000-seed bot balance, README). All roadmap milestones complete. Next: see 'Later' items in ROADMAP.md.
 **Playable:** `index.html` (GitHub Pages). Arrows/WASD/swipe to move, space/tap to wait.
 
@@ -55,8 +55,11 @@
 - `tools/bot.js` BFS replaced by Dijkstra (water step cost 2). Bot 200 seeds avg 5.79->5.83 (marginal; water costs are small). Core untouched. 28 tests pass.
 - NOTE: the previous run's flooded-biome commit (2c64a78) sat on a detached HEAD and was never on origin/main; this run fast-forwarded main to it and pushed. Check `git branch --show-current` at session start.
 
+## Done: fungal biome
+- Depths 4,8,12... (`isFungal`): ~20% of plain floor becomes FUNGUS (glowmoss, green). Walkable; first step on it gives +2 light (`FUNGUS_LIGHT`) and it reverts to floor. Generated last, so other floors' layouts are unchanged. LEGEND row added. Bot 200 seeds avg 5.83->6.22 (bot walks over moss incidentally). 29 tests pass. Renderer colour not eyeballed.
+
 ## Next task
-Feedback queue is empty. Pick from ROADMAP 'Later': remaining biomes (crystal, fungal); eyeball the flooded floor in headless Chromium. Possibly view the Pages build screenshot-wise (renderer never eyeballed). Optional WebAudio skipped.
+Feedback queue is empty. Pick from ROADMAP 'Later': remaining biome (crystal); eyeball the flooded floor in headless Chromium. Crystal biome remains (e.g. depth%4===1 crystals that block sight?). Possibly view the Pages build screenshot-wise (renderer never eyeballed). Optional WebAudio skipped.
 
 ## Milestone commits
 - M1: see `git log --grep 'MILESTONE M1'`
@@ -95,3 +98,4 @@ Feedback queue is empty. Pick from ROADMAP 'Later': remaining biomes (crystal, f
 - 2026-12-24 Bot leech bump (~10 tool calls). Tools-only change.
 - 2026-12-25 Flooded biome (~8 tool calls). Core + tiny renderer/legend change.
 - 2026-12-25 Bot water pathing (~8 tool calls). Tools-only; also rescued unpushed flooded commit.
+- 2026-12-26 Fungal biome (~10 tool calls). Started on detached HEAD again; reset main to origin/main first.

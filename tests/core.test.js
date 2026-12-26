@@ -313,3 +313,20 @@ test('flooded floors (depth 3,7) have water, stay reachable, wading costs 1 extr
   const l0 = g.light; act(g, { type: 'move', dx: 1, dy: 0 });
   assert.equal(l0 - g.light, 2);
 });
+
+test('fungal floors (depth 4,8) have glowmoss, stay reachable, stepping gives +2 light once', async () => {
+  const { FUNGUS, isFungal } = await import('../src/core/gen.js');
+  assert.ok(isFungal(4) && isFungal(8) && !isFungal(3) && !isFungal(5));
+  const f = generateFloor(5, 4);
+  assert.ok(f.tiles.some(t => t === FUNGUS));
+  assert.ok(!generateFloor(5, 6).tiles.some(t => t === FUNGUS));
+  const g = newGame(5); g.floor = f; g.monsters = []; g.embers = []; g.light = 50;
+  let found = null;
+  for (let y = 0; y < f.h && !found; y++) for (let x = 1; x < f.w; x++)
+    if (f.tiles[y * f.w + x] === FUNGUS && f.tiles[y * f.w + x - 1] !== 0) { found = { x, y }; break; }
+  g.player = { x: found.x - 1, y: found.y };
+  g.visible = new Uint8Array(f.w * f.h); g.seen = new Uint8Array(f.w * f.h);
+  act(g, { type: 'move', dx: 1, dy: 0 });
+  assert.equal(g.light, 50 - 1 + 2);   // 1 drain, +2 moss
+  assert.notEqual(f.tiles[found.y * f.w + found.x], FUNGUS);
+});
