@@ -1,8 +1,9 @@
 import { makeRng } from './rng.js';
 
-export const WALL = 0, FLOOR = 1, STAIRS = 2, WATER = 3, FUNGUS = 4;
+export const WALL = 0, FLOOR = 1, STAIRS = 2, WATER = 3, FUNGUS = 4, CRYSTAL = 5;
 export const isFlooded = depth => depth % 4 === 3;   // biome: depths 3, 7, 11...
 export const isFungal = depth => depth % 4 === 0;    // biome: depths 4, 8, 12...
+export const isCrystal = depth => depth % 4 === 2;   // biome: depths 2, 6, 10...
 export const W = 40, H = 28;
 
 // Rooms-and-corridors floor generator. Deterministic for (seed, depth).
@@ -58,7 +59,12 @@ export function generateFloor(seed, depth) {
   const fungal = isFungal(depth);
   if (fungal) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++)
     if (tiles[y * W + x] === FLOOR && !(x === start.x && y === start.y) && rng.next() < 0.2) tiles[y * W + x] = FUNGUS;
-  return { w: W, h: H, tiles, start, stairs, embers, rooms, flooded, fungal };
+  // Crystal biome: ~8% of plain floor becomes crystal (opaque to sight, walkable; stepping shatters it).
+  // Drawn last so earlier layout/RNG on other floors is untouched.
+  const crystal = isCrystal(depth);
+  if (crystal) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++)
+    if (tiles[y * W + x] === FLOOR && !(x === start.x && y === start.y) && rng.next() < 0.08) tiles[y * W + x] = CRYSTAL;
+  return { w: W, h: H, tiles, start, stairs, embers, rooms, flooded, fungal, crystal };
 }
 
 export function isWalkable(floor, x, y) {

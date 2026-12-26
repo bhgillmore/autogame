@@ -1,4 +1,4 @@
-import { generateFloor, isWalkable, STAIRS, WATER, FUNGUS, FLOOR } from './gen.js';
+import { generateFloor, isWalkable, STAIRS, WATER, FUNGUS, FLOOR, CRYSTAL } from './gen.js';
 import { makeRng } from './rng.js';
 import { spawnMonsters, monsterTurn, monsterAt, ATTACK_COST } from './monsters.js';
 import { has, makeOffer, MAGNET_RANGE, GLASS_SIGHT, GLASS_EXTRA_HIT } from './relics.js';
@@ -7,6 +7,7 @@ export const MAX_LIGHT = 100;
 export const EMBER_LIGHT = 20;
 export const STAIRS_LIGHT = 10, BOSS_ARRIVAL_LIGHT = 30;
 export const FUNGUS_LIGHT = 2; // light from stepping on glowmoss (consumed, fungal floors)
+export const CRYSTAL_COST = 2; // extra light to shatter a crystal by stepping on it (crystal floors)
 export const WADE_COST = 1;   // extra light per step onto a water tile (flooded floors)
 export const FLARE_COST = 20, FLARE_RADIUS = 8, LUNGE_COST = 5, STUN_TURNS = 2;
 
@@ -28,13 +29,13 @@ export function newGame(seed = 1) {
   return g;
 }
 
-// Bresenham line-of-sight (walls block).
+// Bresenham line-of-sight (walls and crystals block; a blocker itself is still seen).
 function los(floor, x0, y0, x1, y1) {
   let dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0);
   const sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
   let err = dx - dy, x = x0, y = y0;
   while (!(x === x1 && y === y1)) {
-    if (!(x === x0 && y === y0) && !isWalkable(floor, x, y)) return false;
+    if (!(x === x0 && y === y0) && (!isWalkable(floor, x, y) || floor.tiles[y * floor.w + x] === CRYSTAL)) return false;
     const e2 = 2 * err;
     if (e2 > -dy) { err -= dy; x += sx; }
     if (e2 < dx) { err += dx; y += sy; }
@@ -118,6 +119,10 @@ function stepOrAttack(g, dx, dy) {
   }
   g.player.x = nx; g.player.y = ny;
   if (g.floor.tiles[ny * g.floor.w + nx] === WATER) g.light -= WADE_COST;
+  if (g.floor.tiles[ny * g.floor.w + nx] === CRYSTAL) {
+    g.floor.tiles[ny * g.floor.w + nx] = FLOOR;
+    g.light -= CRYSTAL_COST + hitExtra(g);
+  }
   if (g.floor.tiles[ny * g.floor.w + nx] === FUNGUS) {
     g.floor.tiles[ny * g.floor.w + nx] = FLOOR;
     g.light = Math.min(MAX_LIGHT, g.light + FUNGUS_LIGHT);

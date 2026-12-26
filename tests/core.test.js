@@ -330,3 +330,26 @@ test('fungal floors (depth 4,8) have glowmoss, stay reachable, stepping gives +2
   assert.equal(g.light, 50 - 1 + 2);   // 1 drain, +2 moss
   assert.notEqual(f.tiles[found.y * f.w + found.x], FUNGUS);
 });
+
+test('crystal floors (depth 2,6) have crystals that block sight, stay reachable, shatter for 2 extra light', async () => {
+  const { CRYSTAL, isCrystal, FLOOR } = await import('../src/core/gen.js');
+  const { computeVisibility } = await import('../src/core/game.js');
+  assert.ok(isCrystal(2) && isCrystal(6) && !isCrystal(3) && !isCrystal(4));
+  assert.ok(generateFloor(5, 2).tiles.some(t => t === CRYSTAL));
+  assert.ok(!generateFloor(5, 3).tiles.some(t => t === CRYSTAL));
+  // hand-built corridor: player at x=1, crystal at x=2, target tile at x=3
+  const f = generateFloor(5, 2);
+  f.tiles.fill(0);
+  for (let x = 1; x <= 5; x++) f.tiles[5 * f.w + x] = FLOOR;
+  f.tiles[5 * f.w + 2] = CRYSTAL;
+  const g = newGame(5); g.floor = f; g.monsters = []; g.embers = []; g.light = 50;
+  g.player = { x: 1, y: 5 };
+  g.visible = new Uint8Array(f.w * f.h); g.seen = new Uint8Array(f.w * f.h);
+  computeVisibility(g);
+  assert.equal(g.visible[5 * f.w + 2], 1);   // crystal itself seen
+  assert.equal(g.visible[5 * f.w + 3], 0);   // tile behind it hidden
+  act(g, { type: 'move', dx: 1, dy: 0 });
+  assert.equal(g.light, 50 - 1 - 2);
+  assert.equal(f.tiles[5 * f.w + 2], FLOOR);
+  assert.equal(g.visible[5 * f.w + 3], 1);   // now visible
+});

@@ -1,7 +1,7 @@
 // Headless bot playtest: node tools/bot.js [nSeeds=200] [maxTurns=3000]
 // Bot cheats (knows full floor) so it measures resource balance, not exploration skill.
 import { newGame, act, FLARE_COST } from '../src/core/game.js';
-import { isWalkable, WATER } from '../src/core/gen.js';
+import { isWalkable, WATER, CRYSTAL } from '../src/core/gen.js';
 import { monsterAt } from '../src/core/monsters.js';
 
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -23,7 +23,7 @@ function bfs(g, goals) { // Dijkstra: first step dx,dy toward cheapest goal; wat
     for (const [dx, dy] of DIRS) {
       const x = cur.x + dx, y = cur.y + dy, k = key(x, y);
       if (!isWalkable(f, x, y)) continue;
-      const c = cur.c + (f.tiles[k] === WATER ? 2 : 1);
+      const c = cur.c + (f.tiles[k] === WATER ? 2 : f.tiles[k] === CRYSTAL ? 3 : 1);
       if (!cost.has(k) || c < cost.get(k)) { cost.set(k, c); prev.set(k, { x: cur.x, y: cur.y }); open.push({ x, y, c }); }
     }
   }

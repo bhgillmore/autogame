@@ -9,4 +9,4 @@
 - [ ] **M5 — Polish**: screen shake, particles, light flicker, optional WebAudio blips,
       title screen, high score in localStorage (try/catch), mobile layout pass.
 - [ ] **M6 — Balance & release**: run bot over 1000 seeds, tune, write README with how to play.
-- [ ] **Later** (daily seed DONE): more enemy types, biomes (flooded DONE, fungal DONE; crystal).
+- [ ] **Later** (daily seed DONE): more enemy types, biomes (flooded DONE, fungal DONE; crystal DONE).
